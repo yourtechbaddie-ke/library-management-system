@@ -8,6 +8,7 @@ A full-stack library catalogue with a Midnight Library editorial interface, a Ne
 - `api/` — NestJS REST API, authentication, Prisma data layer, migrations and seed script.
 - `web/` — standalone HTML catalogue preview; the primary Vercel frontend is the root Next.js app.
 - `docs/` — API request collection.
+- `assignments/week-1/` — Week 1 schema assignment notes and verification instructions.
 
 ## Frontend design
 
@@ -39,7 +40,8 @@ The API uses the global `/api` prefix. Its CORS origin must include the deployed
 2. From `api/` run:
 
    ```bash
-   npm install
+   npm ci
+   npx prisma validate
    npx prisma generate
    npx prisma migrate deploy
    npm run seed
@@ -63,3 +65,25 @@ The API uses the global `/api` prefix. Its CORS origin must include the deployed
 - Apply Prisma migrations and seed data against the production database before expecting live catalogue records.
 
 The frontend's sample catalogue is a preview fallback, not a substitute for a configured API and production database.
+
+## Schema Decisions
+
+The catalogue uses a relational design with separate `User`, `Genre`, and `Book` models. `Role` is an enum with the two allowed values, `PATRON` and `LIBRARIAN`, so the database and generated Prisma client share a constrained set of user roles.
+
+A `Book` references a `Genre` through the scalar foreign key `genreId` and the Prisma relation `genre`. Genre information is stored once and reused by many books (one-to-many). This avoids repeating genre names and descriptions in every book row, prevents inconsistent spellings or descriptions, and lets PostgreSQL enforce referential integrity. A foreign key also makes genre-based filtering, joins, and future genre updates straightforward. The `genreId` index supports common catalogue lookups.
+
+The optional stretch requirement is included through `Review`: each review belongs to one book and one user. A compound unique constraint on `(bookId, userId)` prevents the same user from reviewing the same book more than once. Reviews are deleted when their associated book or user is deleted; a genre cannot be deleted while books still reference it.
+
+**Prisma vs. a document database:** in a document database, it can feel natural to embed a genre object inside each book document. In Prisma with PostgreSQL, the relationship is modeled explicitly using a foreign key and relation field. This requires thinking about joins and referential actions, but it keeps shared genre data normalized and consistent.
+
+## Week 1 — Design & Migrate Your Library Schema
+
+The Week 1 assignment deliverables are organized in [assignments/week-1/README.md](assignments/week-1/README.md). The canonical implementation remains under `api/prisma/` so the NestJS application and database migration workflow use the same schema.
+
+- Prisma schema: `api/prisma/schema.prisma`
+- Idempotent seed: `api/prisma/seed.ts` (5 genres and 16 books)
+- NestJS Prisma lifecycle: `api/src/prisma/prisma.service.ts`
+- Safe environment template: `api/.env.example`
+- Initial SQL migration: `api/prisma/migrations/20261202100000_week_1_library_schema/migration.sql`
+
+Run `npx prisma validate`, `npx prisma generate`, `npx prisma migrate deploy`, and `npm run seed` from `api/` after configuring a private `.env`. The seed uses upserts and is safe to run repeatedly.
