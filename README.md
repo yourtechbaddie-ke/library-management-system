@@ -72,7 +72,7 @@ The catalogue uses a relational design with separate `User`, `Genre`, and `Book`
 
 A `Book` references a `Genre` through the scalar foreign key `genreId` and the Prisma relation `genre`. Genre information is stored once and reused by many books (one-to-many). This avoids repeating genre names and descriptions in every book row, prevents inconsistent spellings or descriptions, and lets PostgreSQL enforce referential integrity. A foreign key also makes genre-based filtering, joins, and future genre updates straightforward. The `genreId` index supports common catalogue lookups.
 
-The optional stretch requirement is included through `Review`: each review belongs to one book and one user. A compound unique constraint on `(bookId, userId)` prevents the same user from reviewing the same book more than once. Reviews are deleted when their associated book or user is deleted; books cannot be deleted while referenced by a genre relationship.
+The optional stretch requirement is included through `Review`: each review belongs to one book and one user. A compound unique constraint on `(bookId, userId)` prevents the same user from reviewing the same book more than once. Reviews are deleted when their associated book or user is deleted; a genre cannot be deleted while books still reference it.
 
 **Prisma vs. a document database:** in a document database, it can feel natural to embed a genre object inside each book document. In Prisma with PostgreSQL, the relationship is modeled explicitly using a foreign key and relation field. This requires thinking about joins and referential actions, but it keeps shared genre data normalized and consistent.
 
