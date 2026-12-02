@@ -6,21 +6,37 @@ A full-stack library catalogue with a Midnight Library editorial interface, a Ne
 
 - `app/` — **primary Next.js frontend** (the application served from the repository root).
 - `api/` — NestJS REST API, authentication, Prisma data layer, migrations and seed script.
-- `web/` — standalone HTML catalogue preview; the primary Vercel frontend is the root Next.js app.
+- `client/` — standalone React/Vite patron-facing catalogue for Week 3.
+- `web/` — standalone HTML catalogue preview.
 - `docs/` — API request collection.
-- `assignments/week-1/` — Week 1 schema assignment notes and verification instructions.
+- `assignments/` — weekly PLP assignment deliverables and verification instructions.
 
 ## Frontend design
 
 The main application uses the Midnight Library direction: midnight charcoal, forest green, warm ivory and antique gold; Playfair Display editorial headings; a responsive sidebar; genre browsing; reading-list saves; and carefully constrained book-cover typography. Long titles and author names are clamped inside their cover frames and catalogue cards.
 
-The frontend can run in preview mode with sample catalogue data. To load live records, set the public environment variable:
+## Week 3 — Build the Library Catalog & Search
+
+The patron-facing React/Vite application is in `client/`. It includes the catalogue route `/`, book detail route `/books/:id`, debounced title/author search, genre filtering, title/author sorting, loading/error/empty states and API integration.
+
+- Assignment brief and run instructions: [assignments/week-3/README.md](assignments/week-3/README.md)
+- Vite entry point: `client/src/main.jsx`
+- Catalogue page: `client/src/pages/HomePage.jsx`
+- Book grid and cards: `client/src/components/`
+- Detail page: `client/src/pages/BookDetail.jsx`
+- Vercel SPA fallback: `client/vercel.json`
+
+For local development, copy `client/.env.example` to `client/.env` and set `VITE_API_URL=http://localhost:3001/api`. Configure the deployed Vite project with the public origin of the separately deployed API plus `/api`. Do not put database credentials or JWT secrets in Vite variables.
+
+## Frontend API configuration
+
+The Next.js frontend can run in preview mode with sample catalogue data. To load live records, set the public environment variable:
 
 ```env
 NEXT_PUBLIC_API_URL=https://your-api-host.example
 ```
 
-Use the API origin only (no trailing slash and no `/api` suffix). The frontend calls `/api/books`, `/api/genres`, and `/api/auth/login` itself.
+Use the API origin only (no trailing slash and no `/api` suffix). The Next.js frontend calls `/api/books`, `/api/genres`, and `/api/auth/login` itself.
 
 ## API environment
 
@@ -48,21 +64,32 @@ The API mounts its routes under the global `/api` prefix. CORS allows only the o
    npm run start:dev
    ```
 
-   The API listens on `http://localhost:3001` by default. Use `npm install` because this repository does not currently commit an API lockfile; npm will create one locally.
+   The API listens on `http://localhost:3001` by default.
 
-3. From the repository root, set `NEXT_PUBLIC_API_URL=http://localhost:3001`, then run:
+3. From `client/`, copy the example environment file and start the Week 3 client:
+
+   ```bash
+   cp .env.example .env
+   npm install
+   npm run dev
+   ```
+
+   The Vite client normally runs at `http://localhost:5173`. Include this origin in the API's `WEB_ORIGIN`.
+
+4. From the repository root, set `NEXT_PUBLIC_API_URL=http://localhost:3001`, then run:
 
    ```bash
    npm install
    npm run dev
    ```
 
-4. Open the Next.js development URL shown in the terminal (normally `http://localhost:3000`).
+5. Open the Next.js development URL shown by the terminal (normally `http://localhost:3000`).
 
 ## Deployment
 
 - Deploy the repository root as the Next.js frontend (root directory `.`).
-- Set `NEXT_PUBLIC_API_URL` in the frontend hosting provider to the deployed API origin.
+- Deploy the Week 3 Vite client as a separate Vercel project with root directory `client`, framework Vite, build command `npm run build`, and output directory `dist`.
+- Set `VITE_API_URL` in the Vite project to the deployed API origin ending in `/api`.
 - Deploy `api/` as a separate NestJS service with its own `DATABASE_URL`, `JWT_SECRET`, and `WEB_ORIGIN` environment variables.
 - Apply Prisma migrations and seed data against the production database before expecting live catalogue records.
 
@@ -72,7 +99,7 @@ The frontend's sample catalogue is a preview fallback, not a substitute for a co
 
 The catalogue uses a relational design with separate `User`, `Genre`, and `Book` models. `Role` is an enum with the two allowed values, `PATRON` and `LIBRARIAN`, so the database and generated Prisma client share a constrained set of user roles.
 
-A `Book` references a `Genre` through the scalar foreign key `genreId` and the Prisma relation `genre`. Genre information is stored once and reused by many books (one-to-many). This avoids repeating genre names and descriptions in every book row, prevents inconsistent spellings or descriptions, and lets PostgreSQL enforce referential integrity. A foreign key also makes genre-based filtering, joins, and future genre updates straightforward. The `genreId` index supports common catalogue lookups.
+A `Book` references a `Genre` through the scalar foreign key `genreId` and the Prisma relation `genre`. Genre information is stored once and reused by many books (one-to-many). This avoids repeating genre names and descriptions in every book row, prevents inconsistent spellings or descriptions, and lets PostgreSQL enforce referential integrity. The `genreId` index supports common catalogue lookups.
 
 The optional stretch requirement is included through `Review`: each review belongs to one book and one user. A compound unique constraint on `(bookId, userId)` prevents the same user from reviewing the same book more than once. Reviews are deleted when their associated book or user is deleted; a genre cannot be deleted while books still reference it.
 
