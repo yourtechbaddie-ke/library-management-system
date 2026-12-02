@@ -1,5 +1,13 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsNotEmpty, IsString, Matches, MaxLength, Min } from 'class-validator';
+import {
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 export class CreateBookDto {
   @IsString()
@@ -12,7 +20,7 @@ export class CreateBookDto {
   @MaxLength(255)
   author: string;
 
-  // ISBN-10 or ISBN-13, hyphens/spaces allowed
+  // ISBN-10 or ISBN-13, hyphens/spaces allowed.
   @IsString()
   @Matches(/^(?:\d[- ]?){9}[\dXx]$|^(?:\d[- ]?){13}$/, {
     message: 'isbn must be a valid ISBN-10 or ISBN-13',
@@ -21,8 +29,14 @@ export class CreateBookDto {
 
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  totalCopies: number;
+  @Min(0)
+  publishedYear: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  copies?: number;
 
   @Type(() => Number)
   @IsInt()
