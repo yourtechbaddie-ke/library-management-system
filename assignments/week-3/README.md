@@ -11,7 +11,8 @@ This assignment adds a patron-facing React/Vite catalogue under `client/`, while
 - `client/src/components/BookCard.jsx`: renders one linked book card; cards are keyed by `book.id` in the grid.
 - `client/src/components/SearchBar.jsx`: debounces input using `setTimeout` and clears the pending timeout in the effect cleanup.
 - `client/src/pages/BookDetail.jsx`: reads `id` with `useParams()` and requests `GET /books/:id`.
-- `client/.env`: configures the Vite API base URL for the local NestJS API.
+- `client/.env.example`: documents the Vite API base URL for local development. A real `client/.env` is local-only and must not be committed.
+- `client/vercel.json`: rewrites client-side routes to the Vite entry point so direct visits and refreshes on `/books/:id` work on Vercel.
 
 ## API configuration
 
@@ -37,6 +38,7 @@ Terminal 2 — Vite client:
 
 ```bash
 cd client
+cp .env.example .env
 npm install
 npm run dev
 ```
@@ -51,6 +53,18 @@ Open the Vite URL printed by the terminal (normally `http://localhost:5173`). Th
 - Sort by title or author.
 - Skeleton loading plus accessible error, retry and empty states.
 - Aborted fetch requests on unmount/filter changes to prevent stale responses.
+
+## Vercel deployment
+
+The Vite client is deployed as its own Vercel project, with `client/` as the project root:
+
+- Framework preset: Vite
+- Root directory: `client`
+- Build command: `npm run build`
+- Output directory: `dist`
+- Production environment variable: `VITE_API_URL=https://YOUR-DEPLOYED-API-HOST/api`
+
+The API must be deployed separately with a reachable PostgreSQL database and server-side `DATABASE_URL`, `JWT_SECRET`, and `WEB_ORIGIN` values. Never put database credentials or JWT secrets in Vite environment variables. Until a real API URL is configured, the client intentionally shows a clear configuration error instead of trying to call a visitor's localhost.
 
 ## Verification checklist
 
@@ -69,5 +83,6 @@ Then verify against a running API:
 4. Change sort order to Title and Author.
 5. Open a card and confirm `/books/:id` displays the full book record.
 6. Test no matches, an invalid book ID, and an unavailable API.
+7. Open a book detail URL directly and refresh it on the deployed Vercel site.
 
-The source has been reviewed against the repository's NestJS controller/service response contracts. A real dependency install and production build still need to be run in an environment with npm registry access; do not treat static review as a successful build.
+The source has been reviewed against the repository's NestJS controller/service response contracts. A real dependency install and production build must be confirmed by the Vercel build; a successful frontend build does not prove that the separate API/database is deployed or reachable.
