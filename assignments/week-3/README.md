@@ -56,7 +56,7 @@ Open the Vite URL printed by the terminal (normally `http://localhost:5173`). Th
 
 ## Vercel deployment
 
-The Vite client is deployed as its own Vercel project, with `client/` as the project root:
+Deploy the Vite client as its own Vercel project, with `client/` as the project root:
 
 - Framework preset: Vite
 - Root directory: `client`
