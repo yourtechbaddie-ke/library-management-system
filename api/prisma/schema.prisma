@@ -1,14 +1,17 @@
 generator client {
   provider = "prisma-client-js"
 }
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
 enum Role {
   PATRON
   LIBRARIAN
 }
+
 model User {
   id           Int      @id @default(autoincrement())
   email        String   @unique
@@ -18,12 +21,14 @@ model User {
   createdAt    DateTime @default(now())
   reviews      Review[]
 }
+
 model Genre {
   id          Int     @id @default(autoincrement())
   name        String  @unique
   description String?
   books       Book[]
 }
+
 model Book {
   id            Int      @id @default(autoincrement())
   title         String
@@ -35,8 +40,10 @@ model Book {
   genre         Genre    @relation(fields: [genreId], references: [id])
   createdAt     DateTime @default(now())
   reviews       Review[]
+
   @@index([genreId])
 }
+
 model Review {
   id        Int      @id @default(autoincrement())
   rating    Int
@@ -46,6 +53,7 @@ model Review {
   book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+
   @@unique([bookId, userId])
   @@index([bookId])
 }

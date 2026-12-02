@@ -32,15 +32,15 @@ JWT_SECRET=replace-with-a-long-random-secret-at-least-32-characters
 WEB_ORIGIN=https://your-frontend-domain.example
 ```
 
-The API uses the global `/api` prefix. Its CORS origin must include the deployed frontend origin. The API requires a reachable PostgreSQL database and the Prisma migrations to be applied before live data is available.
+The API mounts its routes under the global `/api` prefix. CORS allows only the origin(s) listed in `WEB_ORIGIN` (comma-separated if multiple). The API requires a reachable PostgreSQL database and the Prisma migrations to be applied before live data is available.
 
 ## Run locally
 
-1. Create a PostgreSQL database and configure `api/.env` using the variables above.
-2. From `api/` run:
+1. Create a PostgreSQL database and configure `api/.env` using `api/.env.example`.
+2. From `api/`, install dependencies and start the API:
 
    ```bash
-   npm ci
+   npm install
    npx prisma validate
    npx prisma generate
    npx prisma migrate deploy
@@ -48,14 +48,16 @@ The API uses the global `/api` prefix. Its CORS origin must include the deployed
    npm run start:dev
    ```
 
-3. From the repository root, set `NEXT_PUBLIC_API_URL=http://localhost:3000`, then run:
+   The API listens on `http://localhost:3001` by default. Use `npm install` because this repository does not currently commit an API lockfile; npm will create one locally.
+
+3. From the repository root, set `NEXT_PUBLIC_API_URL=http://localhost:3001`, then run:
 
    ```bash
    npm install
    npm run dev
    ```
 
-4. Open the Next.js development URL shown in the terminal.
+4. Open the Next.js development URL shown in the terminal (normally `http://localhost:3000`).
 
 ## Deployment
 
@@ -86,4 +88,4 @@ The Week 1 assignment deliverables are organized in [assignments/week-1/README.m
 - Safe environment template: `api/.env.example`
 - Initial SQL migration: `api/prisma/migrations/20261202100000_week_1_library_schema/migration.sql`
 
-Run `npx prisma validate`, `npx prisma generate`, `npx prisma migrate deploy`, and `npm run seed` from `api/` after configuring a private `.env`. The seed uses upserts and is safe to run repeatedly.
+Run the validation, generation, migration, and seed commands from `api/` after configuring a private `.env`. The seed uses upserts and is safe to run repeatedly.
