@@ -11,11 +11,11 @@ export class AuthService {
   constructor(private prisma: PrismaService, private jwt: JwtService) {}
 
   async register(dto: RegisterDto) {
-    const hashed = await bcrypt.hash(dto.password, 10);
+    const passwordHash = await bcrypt.hash(dto.password, 10);
     try {
-      // role is never taken from the client: new accounts are MEMBERs
+      // Public registration always creates a patron; role escalation is not accepted.
       return await this.prisma.user.create({
-        data: { name: dto.name, email: dto.email, password: hashed },
+        data: { name: dto.name, email: dto.email, passwordHash },
         select: { id: true, name: true, email: true, role: true },
       });
     } catch (e) {
@@ -28,7 +28,9 @@ export class AuthService {
 
   async login(dto: LoginDto) {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
-    const valid = user && (await bcrypt.compare(dto.password, user.password));
+    const valid = user?.passwordHash
+      ? await bcrypt.compare(dto.password, user.passwordHash)
+      : false;
     if (!user || !valid) throw new UnauthorizedException('Invalid credentials');
 
     const payload = { sub: user.id, email: user.email, role: user.role };
