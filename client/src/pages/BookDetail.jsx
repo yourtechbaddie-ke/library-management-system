@@ -76,6 +76,9 @@ export default function BookDetail() {
             <div><dt>ISBN</dt><dd>{book.isbn}</dd></div>
             <div><dt>Available copies</dt><dd>{book.copies}</dd></div>
             <div><dt>Genre</dt><dd>{book.genre?.name || 'Not specified'}</dd></div>
+            <div><dt>Genre ID</dt><dd>{book.genreId}</dd></div>
+            <div><dt>Catalogue ID</dt><dd>#{book.id}</dd></div>
+            {book.createdAt && <div><dt>Added to catalogue</dt><dd>{new Date(book.createdAt).toLocaleDateString()}</dd></div>}
           </dl>
           <p className="detail-note">A story waiting to be discovered. Visit the library desk for borrowing information.</p>
         </div>
