@@ -1,66 +1,98 @@
 generator client {
   provider = "prisma-client-js"
 }
-
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url = env("DATABASE_URL")
 }
-
-enum Role {
-  PATRON
-  LIBRARIAN
-}
-
+enum Role { PATRON LIBRARIAN }
+enum BorrowStatus { REQUESTED APPROVED REJECTED BORROWED RETURNED }
+enum BookingStatus { PENDING CONFIRMED CANCELLED }
 model User {
-  id           Int      @id @default(autoincrement())
-  email        String   @unique
-  name         String
+  id Int @id @default(autoincrement())
+  email String @unique
+  name String
   passwordHash String?
-  role         Role     @default(PATRON)
-  createdAt    DateTime @default(now())
-  reviews      Review[]
+  role Role @default(PATRON)
+  createdAt DateTime @default(now())
+  reviews Review[]
+  borrowRequests BorrowRequest[]
+  bookings Booking[]
 }
-
 model Genre {
-  id          Int     @id @default(autoincrement())
-  name        String  @unique
+  id Int @id @default(autoincrement())
+  name String @unique
   description String?
-  books       Book[]
+  books Book[]
 }
-
 model Book {
-  id            Int      @id @default(autoincrement())
-  title         String
-  author        String
-  isbn          String   @unique
+  id Int @id @default(autoincrement())
+  title String
+  author String
+  isbn String @unique
   publishedYear Int
-  copies        Int      @default(1)
-  genreId       Int
-  genre         Genre    @relation(fields: [genreId], references: [id])
-  createdAt     DateTime @default(now())
-  description   String?
+  copies Int @default(1)
+  genreId Int
+  genre Genre @relation(fields: [genreId], references: [id])
+  createdAt DateTime @default(now())
+  description String?
   chapterSummaries String?
   tableOfContents String?
   readingPreview String?
-  fullTextUrl   String?
+  fullTextUrl String?
   contentSourceUrl String?
-  rightsStatus  String   @default("COPYRIGHTED")
-  reviews       Review[]
-
+  rightsStatus String @default("COPYRIGHTED")
+  reviews Review[]
+  borrowRequests BorrowRequest[]
   @@index([genreId])
 }
-
 model Review {
-  id        Int      @id @default(autoincrement())
-  rating    Int
-  comment   String?
-  bookId    Int
-  userId    Int
-  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id Int @id @default(autoincrement())
+  rating Int
+  comment String?
+  bookId Int
+  userId Int
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
-
   @@unique([bookId, userId])
   @@index([bookId])
+}
+model BorrowRequest {
+  id Int @id @default(autoincrement())
+  userId Int
+  bookId Int
+  status BorrowStatus @default(REQUESTED)
+  requestedAt DateTime @default(now())
+  dueDate DateTime?
+  returnedAt DateTime?
+  fineAmount Decimal @default(0) @db.Decimal(10, 2)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  @@index([userId, status])
+  @@index([bookId])
+}
+model Space {
+  id Int @id @default(autoincrement())
+  name String @unique
+  description String?
+  capacity Int @default(1)
+  location String?
+  isActive Boolean @default(true)
+  bookings Booking[]
+  createdAt DateTime @default(now())
+}
+model Booking {
+  id Int @id @default(autoincrement())
+  userId Int
+  spaceId Int
+  startAt DateTime
+  endAt DateTime
+  purpose String?
+  status BookingStatus @default(CONFIRMED)
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Restrict)
+  @@index([spaceId, startAt, endAt])
+  @@index([userId])
 }
