@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import BookGrid from '../components/BookGrid.jsx';
 import SearchBar from '../components/SearchBar.jsx';
 
-const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const API_URL = (import.meta.env.VITE_API_URL || 'https://midnight-library-api.onrender.com/api').replace(/\/$/, '');
 
 export default function HomePage() {
   const [genres, setGenres] = useState([]);
