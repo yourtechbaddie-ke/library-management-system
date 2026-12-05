@@ -15,7 +15,7 @@ Demonstrate React's built-in state and context hooks in the existing library app
 | Local component state with `useState` | Controlled login, registration, and space-booking forms | Existing implementation reviewed |
 | Shared state with `useContext` | Dedicated authentication context/provider and the reading-list context | In progress |
 | Predictable state transitions with `useReducer` | Reading-list reducer: `ADD_BOOK`, `REMOVE_BOOK`, `CLEAR_LIST` | Existing implementation reviewed |
-| Avoid prop drilling | Navbar, protected routes, and pages consume context directly | In progress |
+| Avoid prop drilling | Navbar and protected routes consume context directly; login updates the provider | Implemented |
 | Protected routes | Reusable route wrapper redirects to login and preserves the requested URL | In progress |
 | Documentation | This assignment guide, implementation snapshots, and root README | In progress |
 
@@ -75,3 +75,11 @@ The `implementation/` directory contains Week 6 copies of the key source files f
 ## Scope
 
 Week 6 focuses on React hooks and frontend state architecture. It does not replace the Week 5 Prisma schema, borrow-request API, booking API, librarian routes, or the existing production frontend configuration.
+
+
+### Progress log
+
+- Created the dedicated Week 6 assignment folder and initial checklist.
+- Added `AuthProvider` and `useAuth()`; the existing storage keys remain compatible with current sessions.
+- Wrapped the application with the auth provider.
+- Refactored the Navbar, protected-route wrapper, and login page to consume shared authentication context rather than reading/writing authentication storage independently.
