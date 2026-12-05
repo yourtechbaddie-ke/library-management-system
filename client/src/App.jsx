@@ -1,5 +1,6 @@
 import { Link, Route, Routes } from 'react-router-dom';
 import { ReadingListProvider } from './context/ReadingListContext.jsx';
+import { AuthProvider } from './context/AuthContext.jsx';
 import Navbar from './components/Navbar.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import HomePage from './pages/HomePage.jsx';
@@ -21,8 +22,9 @@ function NotFound() {
 
 export default function App() {
   return (
-    <ReadingListProvider>
-      <div className="app-shell">
+    <AuthProvider>
+      <ReadingListProvider>
+        <div className="app-shell">
         <Navbar />
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -36,7 +38,8 @@ export default function App() {
         <footer className="site-footer">
           MIDNIGHT LIBRARY <span>Read slowly. Discover endlessly.</span>
         </footer>
-      </div>
-    </ReadingListProvider>
+        </div>
+      </ReadingListProvider>
+    </AuthProvider>
   );
 }
