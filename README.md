@@ -30,7 +30,7 @@ For local development, copy `client/.env.example` to `client/.env` and set `VITE
 
 ## Week 4 & 5 — Reading List, Auth Flow & Space Booking
 
-The Week 4–5 implementation is in `client/` and documented in [assignments/week-4-5/README.md](assignments/week-4-5/README.md). It adds a localStorage-persisted reading-list reducer/context, controlled login and registration forms wired to the NestJS auth endpoints, JWT-based protected routes, a navbar reading-list count, and a controlled space-booking form. The current API does not yet provide a booking endpoint, so the form validates inputs but does not claim to create a server-side reservation.
+The Week 4 frontend work is documented in [assignments/week-4/README.md](assignments/week-4/README.md): a localStorage-persisted reading-list reducer/context, controlled authentication forms, JWT-based protected routes, a navbar reading-list count, and the initial controlled space-booking form. Week 5 extends the backend with borrow tracking, the booking API, librarian-only management routes, and the `/admin` dashboard; see [assignments/week-5/README.md](assignments/week-5/README.md) for its migration, API contract, business rules, and verification record.
 
 ## Week 6 — React Hooks Refresher
 
