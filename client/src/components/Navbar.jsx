@@ -1,10 +1,10 @@
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { useReadingList } from '../context/ReadingListContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 export default function Navbar() {
   const { count } = useReadingList();
-  const location = useLocation();
-  void location.pathname; // Re-render the auth navigation after login/logout route changes.
+  const { isAuthenticated, logout } = useAuth();
 
   return (
     <header className="site-header">
@@ -19,8 +19,8 @@ export default function Navbar() {
         <NavLink to="/">Catalogue</NavLink>
         <NavLink to="/reading-list" className="reading-list-link">Reading list <span className="reading-count">{count}</span></NavLink>
         <NavLink to="/spaces/book">Book a space</NavLink>
-        {localStorage.getItem('midnight-library-token')
-          ? <button className="nav-action" type="button" onClick={() => { localStorage.removeItem('midnight-library-token'); localStorage.removeItem('midnight-library-user'); window.location.assign('/'); }}>Log out</button>
+        {isAuthenticated
+          ? <button className="nav-action" type="button" onClick={logout}>Log out</button>
           : <NavLink to="/login">Log in</NavLink>}
       </nav>
     </header>
