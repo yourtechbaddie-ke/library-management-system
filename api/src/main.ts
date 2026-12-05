@@ -19,7 +19,19 @@ async function bootstrap(): Promise<void> {
     .filter(Boolean);
 
   app.enableCors({
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+      // Allow local development, the configured production origin, and Vercel
+      // deployment domains (including the selected project's generated URL).
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        /^https:\/\/[a-z0-9-]+(?:-[a-z0-9-]+)*\.vercel\.app$/i.test(origin)
+      ) {
+        callback(null, true);
+      } else {
+        callback(new Error('Origin not allowed by CORS'), false);
+      }
+    },
     credentials: true,
   });
 
