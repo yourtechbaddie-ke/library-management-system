@@ -1,8 +1,10 @@
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useReadingList } from '../context/ReadingListContext.jsx';
 
 export default function Navbar() {
   const { count } = useReadingList();
+  const location = useLocation();
+  void location.pathname; // Re-render the auth navigation after login/logout route changes.
 
   return (
     <header className="site-header">
