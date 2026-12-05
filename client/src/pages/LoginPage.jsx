@@ -9,6 +9,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const notice = location.state?.notice;
 
   function update(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -44,6 +45,7 @@ export default function LoginPage() {
         <span className="eyebrow">WELCOME BACK</span>
         <h1>Return to your reading room.</h1>
         <p className="auth-intro">Sign in to access your reading list and reserve library spaces.</p>
+        {notice && <p className="form-notice" role="status">{notice}</p>}
         <form className="stacked-form" onSubmit={submit}>
           <label>Email address<input name="email" type="email" autoComplete="email" required value={form.email} onChange={update} /></label>
           <label>Password<input name="password" type="password" autoComplete="current-password" required value={form.password} onChange={update} /></label>
