@@ -28,6 +28,10 @@ The patron-facing React/Vite application is in `client/`. It includes the catalo
 
 For local development, copy `client/.env.example` to `client/.env` and set `VITE_API_URL=http://localhost:3001/api`. Configure the deployed Vite project with the public origin of the separately deployed API plus `/api`. Do not put database credentials or JWT secrets in Vite variables.
 
+## Week 4 & 5 — Reading List, Auth Flow & Space Booking
+
+The Week 4–5 implementation is in `client/` and documented in [assignments/week-4-5/README.md](assignments/week-4-5/README.md). It adds a localStorage-persisted reading-list reducer/context, controlled login and registration forms wired to the NestJS auth endpoints, JWT-based protected routes, a navbar reading-list count, and a controlled space-booking form. The current API does not yet provide a booking endpoint, so the form validates inputs but does not claim to create a server-side reservation.
+
 ## Frontend API configuration
 
 The Next.js frontend can run in preview mode with sample catalogue data. To load live records, set the public environment variable:
