@@ -18,7 +18,7 @@ export default function SpaceBookingPage() {
       return;
     }
     // The current NestJS API has no space-booking endpoint or booking table.
-    setMessage('Your booking details are valid. Online booking submission will be enabled when the booking API is added.');
+    setMessage('Your booking details are valid. This Week 6 form currently validates details locally; API submission is not part of this hooks exercise.');
   }
 
   return (
@@ -42,7 +42,7 @@ export default function SpaceBookingPage() {
           {message && <p className={form.endTime && form.endTime <= form.startTime ? 'form-error' : 'form-notice'} role="status">{message}</p>}
           <button className="button button-dark" type="submit">Review booking details</button>
         </form>
-        <p className="booking-disclaimer">This assignment currently provides the protected booking form UI. The API does not yet create or store space bookings.</p>
+        <p className="booking-disclaimer">This Week 6 controlled-form exercise validates the selected space and time locally. It does not submit a booking request to the Week 5 API.</p>
       </section>
     </main>
   );
