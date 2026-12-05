@@ -17,7 +17,7 @@ Demonstrate React's built-in state and context hooks in the existing library app
 | Predictable state transitions with `useReducer` | Reading-list reducer: `ADD_BOOK`, `REMOVE_BOOK`, `CLEAR_LIST` | Implemented |
 | Avoid prop drilling | Navbar and protected routes consume context directly; login updates the provider | Implemented |
 | Protected routes | Reusable route wrapper redirects to login and preserves the requested URL | Implemented |
-| Documentation | This assignment guide, implementation snapshots, and root README | Implemented; build verification pending |
+| Documentation | This assignment guide, implementation snapshots, and root README | Implemented; Vite build passed |
 
 ## Architecture
 
@@ -88,4 +88,5 @@ Week 6 focuses on React hooks and frontend state architecture. It does not repla
 - Refined auth actions with stable callbacks and guarded browser-storage access.
 - Added Week 6 snapshots for the context, provider integration, Navbar, protected route, and all controlled forms.
 - Corrected the root README's Week 4/5 scope description: Week 5 includes the backend booking API and librarian operations.
-- The repository's main CI workflow builds the Vite client on pushes to `main`; final CI/build result is still to be checked.
+- GitHub Actions workflow **Week 3 Vite client build #38** completed successfully after the final frontend change (`npm install` and `npm run build`).
+- The repository-wide CI workflow is still running its independent API and primary Next.js checks; these are broader repository checks, not failures in the Week 6 Vite client build.
