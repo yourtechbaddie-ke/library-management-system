@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import BookCard from './BookCard.jsx';
 
-const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const API_URL = (import.meta.env.VITE_API_URL || 'https://midnight-library-api.onrender.com/api').replace(/\/$/, '');
 
 export default function BookGrid({ genreId, search, sortBy = 'title' }) {
   const [books, setBooks] = useState([]);
