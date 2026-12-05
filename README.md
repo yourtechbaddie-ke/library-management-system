@@ -32,6 +32,17 @@ For local development, copy `client/.env.example` to `client/.env` and set `VITE
 
 The Week 4–5 implementation is in `client/` and documented in [assignments/week-4-5/README.md](assignments/week-4-5/README.md). It adds a localStorage-persisted reading-list reducer/context, controlled login and registration forms wired to the NestJS auth endpoints, JWT-based protected routes, a navbar reading-list count, and a controlled space-booking form. The current API does not yet provide a booking endpoint, so the form validates inputs but does not claim to create a server-side reservation.
 
+## Week 6 — React Hooks Refresher
+
+The Week 6 implementation is documented in [assignments/week-6/README.md](assignments/week-6/README.md). It builds on the Week 4–5 features without replacing them:
+
+- `useState` powers the controlled login, registration, and space-booking forms.
+- `useContext` exposes shared authentication state through `client/src/context/AuthContext.jsx`; the Navbar, login page, and protected routes consume it directly.
+- `useReducer` continues to manage reading-list actions in `client/src/context/ReadingListContext.jsx`, including duplicate protection and localStorage persistence.
+- `ProtectedRoute` uses the shared auth context for frontend navigation while NestJS JWT and role guards remain the actual security boundary.
+
+The dedicated Week 6 folder contains the assignment guide, progress log, and implementation snapshots. The canonical running application remains under `client/src/`.
+
 ## Frontend API configuration
 
 The Next.js frontend can run in preview mode with sample catalogue data. To load live records, set the public environment variable:
