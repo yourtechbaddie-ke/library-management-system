@@ -12,12 +12,12 @@ Demonstrate React's built-in state and context hooks in the existing library app
 
 | Requirement | Implementation | Status |
 |---|---|---|
-| Local component state with `useState` | Controlled login, registration, and space-booking forms | Existing implementation reviewed |
-| Shared state with `useContext` | Dedicated authentication context/provider and the reading-list context | In progress |
-| Predictable state transitions with `useReducer` | Reading-list reducer: `ADD_BOOK`, `REMOVE_BOOK`, `CLEAR_LIST` | Existing implementation reviewed |
+| Local component state with `useState` | Controlled login, registration, and space-booking forms | Implemented |
+| Shared state with `useContext` | Dedicated authentication context/provider and the reading-list context | Implemented |
+| Predictable state transitions with `useReducer` | Reading-list reducer: `ADD_BOOK`, `REMOVE_BOOK`, `CLEAR_LIST` | Implemented |
 | Avoid prop drilling | Navbar and protected routes consume context directly; login updates the provider | Implemented |
-| Protected routes | Reusable route wrapper redirects to login and preserves the requested URL | In progress |
-| Documentation | This assignment guide, implementation snapshots, and root README | In progress |
+| Protected routes | Reusable route wrapper redirects to login and preserves the requested URL | Implemented |
+| Documentation | This assignment guide, implementation snapshots, and root README | Implemented; build verification pending |
 
 ## Architecture
 
@@ -38,7 +38,7 @@ The reducer receives the current array and an action, then returns a new array. 
 
 ### Authentication context
 
-The provider initializes from the existing `midnight-library-token` and `midnight-library-user` storage keys. Login updates React state and storage together. Logout clears both. Components use `useAuth()` rather than reading localStorage independently.
+The provider initializes from the existing `midnight-library-token` and `midnight-library-user` storage keys. Login updates React state and storage together; logout clears both. Storage failures are handled without leaving the in-memory UI in a stale signed-in state. Components use `useAuth()` rather than reading localStorage independently.
 
 ### Controlled forms
 
@@ -83,3 +83,9 @@ Week 6 focuses on React hooks and frontend state architecture. It does not repla
 - Added `AuthProvider` and `useAuth()`; the existing storage keys remain compatible with current sessions.
 - Wrapped the application with the auth provider.
 - Refactored the Navbar, protected-route wrapper, and login page to consume shared authentication context rather than reading/writing authentication storage independently.
+
+
+- Refined auth actions with stable callbacks and guarded browser-storage access.
+- Added Week 6 snapshots for the context, provider integration, Navbar, protected route, and all controlled forms.
+- Corrected the root README's Week 4/5 scope description: Week 5 includes the backend booking API and librarian operations.
+- The repository's main CI workflow builds the Vite client on pushes to `main`; final CI/build result is still to be checked.
