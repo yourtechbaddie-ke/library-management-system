@@ -9,6 +9,8 @@ export default function BookDetail() {
   const [book, setBook] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [googlePreview, setGooglePreview] = useState(null);
+  const [previewError, setPreviewError] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -28,6 +30,18 @@ export default function BookDetail() {
         if (!response.ok) throw new Error(`The book request failed (HTTP ${response.status}).`);
         const payload = await response.json();
         setBook(payload);
+        // Google Books exposes publisher-authorized preview availability and links.
+        try {
+          const query = new URLSearchParams({ q: `isbn:${payload.isbn}`, maxResults: '1' });
+          const previewResponse = await fetch(`https://www.googleapis.com/books/v1/volumes?${query}`);
+          if (previewResponse.ok) {
+            const previewPayload = await previewResponse.json();
+            const volume = previewPayload.items?.[0]?.volumeInfo;
+            if (volume?.previewLink) setGooglePreview(volume.previewLink);
+          }
+        } catch {
+          setPreviewError(true);
+        }
       } catch (requestError) {
         if (requestError.name !== 'AbortError') setError(requestError.message || 'Unable to load this book.');
       } finally {
@@ -57,6 +71,12 @@ export default function BookDetail() {
 
   if (!book) return null;
 
+  const parseJson = (value) => {
+    try { return value ? JSON.parse(value) : []; } catch { return []; }
+  };
+  const contents = parseJson(book.tableOfContents);
+  const summaries = parseJson(book.chapterSummaries);
+
   return (
     <main className="page-container detail-page">
       <Link className="back-link" to="/">← Back to the collection</Link>
@@ -66,7 +86,22 @@ export default function BookDetail() {
           <span className="eyebrow">{book.genre?.name || 'THE LIBRARY COLLECTION'}</span>
           <h1>{book.title}</h1>
           <p className="detail-author">by {book.author}</p>
-          {book.genre?.description && <p className="genre-description">{book.genre.description}</p>}
+          {book.description && <section className="reader-section"><h2>About this book</h2><p className="genre-description">{book.description}</p></section>}
+          <section className="reader-section reading-options">
+            <h2>Read or preview</h2>
+            {book.rightsStatus === 'PUBLIC_DOMAIN' && book.fullTextUrl ? (
+              <a className="button button-dark" href={book.fullTextUrl} target="_blank" rel="noreferrer">Read the complete book</a>
+            ) : googlePreview ? (
+              <a className="button button-dark" href={googlePreview} target="_blank" rel="noreferrer">Open publisher preview</a>
+            ) : (
+              <a className="text-link" href={`https://books.google.com/books?vid=ISBN${encodeURIComponent(book.isbn)}`} target="_blank" rel="noreferrer">Check for a legal reading preview</a>
+            )}
+            {book.readingPreview && <blockquote className="reading-excerpt">“{book.readingPreview}”<small>Excerpt · <a href={book.contentSourceUrl} target="_blank" rel="noreferrer">Project Gutenberg</a></small></blockquote>}
+            {book.rightsStatus === 'PUBLIC_DOMAIN' && <p className="rights-note">Public-domain text source: Project Gutenberg. Availability and reuse rights may vary by country and edition.</p>}
+            {previewError && <p className="rights-note">Preview availability could not be checked right now.</p>}
+          </section>
+          {contents.length > 0 && <section className="reader-section"><h2>Table of contents</h2><ol className="chapter-list">{contents.map((chapter) => <li key={chapter.chapter}><span>Chapter {chapter.chapter}</span>{chapter.title}</li>)}</ol></section>}
+          {summaries.length > 0 && <section className="reader-section"><h2>Chapter summaries</h2><div className="chapter-summaries">{summaries.map((chapter) => <article key={chapter.chapter}><h3>Chapter {chapter.chapter}: {chapter.title}</h3><p>{chapter.summary}</p></article>)}</div></section>}
           <dl className="book-facts">
             <div><dt>Publication year</dt><dd>{book.publishedYear}</dd></div>
             <div><dt>ISBN</dt><dd>{book.isbn}</dd></div>
