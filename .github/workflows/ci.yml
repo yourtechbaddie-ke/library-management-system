@@ -13,6 +13,20 @@ jobs:
   api:
     name: API validation and build
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: library
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d library"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: api
@@ -26,6 +40,7 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npx prisma validate
+      - run: npx prisma migrate deploy
       - run: npx prisma generate
       - run: npm run build
       - run: npm test
