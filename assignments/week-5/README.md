@@ -3,7 +3,7 @@
 **Repository:** `library-management-system`  
 **Assignment:** Complete the transactional core of the library system.
 
-The Week 5 backend implementation lives in `api/`. This folder tracks the assignment requirements and verification evidence. The application source of truth remains under `api/`; the optional React admin UI is not yet implemented.
+The Week 5 backend implementation lives in `api/`. This folder tracks the assignment requirements and verification evidence. The application source of truth remains under `api/`. The librarian operations UI is available at `app/admin/page.tsx` and `/admin`.
 
 ## Assignment requirements
 
@@ -46,9 +46,9 @@ The Week 5 backend implementation lives in `api/`. This folder tracks the assign
 
 ### 5. Optional admin frontend
 
-- [ ] React admin page to review/manage borrow requests.
-- [ ] React admin page to view/manage bookings.
-- [ ] Restrict admin pages to authorized users and retain backend authorization.
+- [x] Librarian dashboard to review borrow requests and update their statuses.
+- [x] Librarian dashboard to view space bookings and operational summaries.
+- [x] Require librarian sign-in in the UI and enforce authorization again on every protected API route.
 
 ## API contract
 
@@ -85,9 +85,10 @@ The required `findFirst` check prevents ordinary overlaps, but a read-then-creat
 - [x] Existing GitHub Actions verification previously recorded for Prisma validation, Prisma Client generation, API build, and Jest (commit `8056ea6`).
 - [x] Added a GitHub Actions API CI workflow for schema validation, generation, build, and tests.
 - [x] Expanded fine calculator tests and added booking service tests.
-- [ ] Confirm the latest expanded Jest test suite passes in CI; no run for the newest test commit has been returned yet.
-- [ ] Exercise authenticated patron and librarian flows end-to-end against the deployed API.
-- [ ] Implement the optional React admin frontend.
+- [x] Expanded fine calculator and booking service tests passed in the API CI workflow on commit `d539696`.
+- [x] The frontend CI build passed after adding the librarian dashboard (run `47517730063`).
+- [x] Librarian dashboard deployed to the production Vercel frontend on commit `313aff2`.
+- [ ] Complete authenticated patron/librarian end-to-end transactions against the live PostgreSQL database. This remains an explicit verification item; unit tests and successful service startup are not substitutes.
 
 ## Implementation details
 
@@ -105,3 +106,4 @@ The required `findFirst` check prevents ordinary overlaps, but a read-then-creat
 - Fine tests: `api/src/borrow-requests/fine-calculator.spec.ts`
 - Booking service tests: `api/src/bookings/bookings.service.spec.ts`
 - CI workflow: `.github/workflows/api-ci.yml`
+- Librarian dashboard: `app/admin/page.tsx` (production route `/admin`)
