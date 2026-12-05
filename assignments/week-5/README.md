@@ -99,14 +99,14 @@ The daily fine rate is read from `BORROW_FINE_RATE_PER_DAY`; the service default
 
 ## Verification checklist
 
-- [ ] `npx prisma validate` (not run in this environment)
-- [ ] `npx prisma migrate dev` completes successfully against the configured development database (not run; database credentials are not available to this editing session).
-- [ ] `npx prisma generate` completes successfully (not run).
-- [ ] `npm run build` passes from `api/` (not run; dependency installation/build environment is unavailable here).
+- [x] `npx prisma validate` passed in GitHub Actions (commit `8056ea6`).
+- [ ] Apply the migration to the target development/production database with the appropriate Prisma migration command. A fresh-PostgreSQL CI migration check is now configured and running.
+- [x] `npx prisma generate` passed in GitHub Actions (commit `8056ea6`).
+- [x] `npm run build` passed in GitHub Actions (commit `8056ea6`).
 - [ ] Borrow-request creation rejects invalid/missing books and derives the patron from authentication.
 - [ ] Only a librarian can update borrow-request status.
 - [ ] Returning on time stores a zero fine; returning late stores the calculated fine.
-- [ ] Fine-calculator Jest tests pass for on-time and late returns (test suite added; execution pending).
+- [x] `npm test` passed in GitHub Actions (commit `8056ea6`).
 - [ ] Booking creation rejects invalid intervals and unknown spaces.
 - [ ] Overlapping bookings return HTTP 409; non-overlapping and back-to-back bookings can be created.
 - [ ] Unauthenticated and non-librarian users cannot access management routes.
