@@ -1,0 +1,77 @@
+# Week 6 — React Hooks Refresher
+
+**Topic:** `useState`, `useContext`, and `useReducer`  
+**Application:** Midnight Library  
+**Frontend:** `client/`
+
+## Objective
+
+Demonstrate React's built-in state and context hooks in the existing library application without duplicating or breaking the Week 4–5 work.
+
+## Deliverables and status
+
+| Requirement | Implementation | Status |
+|---|---|---|
+| Local component state with `useState` | Controlled login, registration, and space-booking forms | Existing implementation reviewed |
+| Shared state with `useContext` | Dedicated authentication context/provider and the reading-list context | In progress |
+| Predictable state transitions with `useReducer` | Reading-list reducer: `ADD_BOOK`, `REMOVE_BOOK`, `CLEAR_LIST` | Existing implementation reviewed |
+| Avoid prop drilling | Navbar, protected routes, and pages consume context directly | In progress |
+| Protected routes | Reusable route wrapper redirects to login and preserves the requested URL | In progress |
+| Documentation | This assignment guide, implementation snapshots, and root README | In progress |
+
+## Architecture
+
+- `client/src/context/ReadingListContext.jsx` — reading-list reducer, provider, persistence, and `useReadingList()`.
+- `client/src/context/AuthContext.jsx` — shared authentication state, login/logout actions, and `useAuth()`.
+- `client/src/App.jsx` — application-level providers and route definitions.
+- `client/src/components/Navbar.jsx` — reads reading-list and authentication context directly.
+- `client/src/components/ProtectedRoute.jsx` — guards routes using shared authentication state.
+- `client/src/pages/LoginPage.jsx` — controlled login form and authentication action.
+- `client/src/pages/RegisterPage.jsx` — controlled registration form.
+- `client/src/pages/SpaceBookingPage.jsx` — controlled space/date/time form.
+
+## State design
+
+### Reading list reducer
+
+The reducer receives the current array and an action, then returns a new array. Duplicate book IDs are ignored. Removing a book filters by ID; clearing returns an empty array. The provider restores saved entries from localStorage and persists subsequent changes.
+
+### Authentication context
+
+The provider initializes from the existing `midnight-library-token` and `midnight-library-user` storage keys. Login updates React state and storage together. Logout clears both. Components use `useAuth()` rather than reading localStorage independently.
+
+### Controlled forms
+
+Each form stores its fields in a state object. A shared change handler uses the input's `name` as the state key. Submit handlers call `preventDefault()`, validate the input, and display loading/error feedback where applicable.
+
+## Security
+
+Frontend route protection improves navigation and user experience; it is not the security boundary. Protected NestJS endpoints must continue validating JWTs and roles independently. Never trust a client-side authentication flag as authorization.
+
+## Verification
+
+Run from `client/`:
+
+```bash
+npm install
+npm run build
+```
+
+Manual checks:
+
+1. Save a book, refresh the page, and confirm the reading list and count persist.
+2. Add the same book twice and confirm it appears only once.
+3. Remove one book and clear the list.
+4. Log in and confirm the Navbar changes without a full-page reload.
+5. Log out and confirm protected pages redirect to `/login`.
+6. Open a protected URL while signed out, log in, and confirm the original destination is restored.
+7. Submit invalid booking times and confirm the form rejects them.
+8. Confirm the API still enforces JWT/role guards independently of frontend routes.
+
+## Implementation snapshots
+
+The `implementation/` directory contains Week 6 copies of the key source files for review. The canonical running application remains under `client/src/`.
+
+## Scope
+
+Week 6 focuses on React hooks and frontend state architecture. It does not replace the Week 5 Prisma schema, borrow-request API, booking API, librarian routes, or the existing production frontend configuration.
