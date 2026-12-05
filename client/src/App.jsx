@@ -1,36 +1,42 @@
 import { Link, Route, Routes } from 'react-router-dom';
+import { ReadingListProvider } from './context/ReadingListContext.jsx';
+import Navbar from './components/Navbar.jsx';
+import ProtectedRoute from './components/ProtectedRoute.jsx';
 import HomePage from './pages/HomePage.jsx';
 import BookDetail from './pages/BookDetail.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import RegisterPage from './pages/RegisterPage.jsx';
+import ReadingListPage from './pages/ReadingListPage.jsx';
+import SpaceBookingPage from './pages/SpaceBookingPage.jsx';
+
+function NotFound() {
+  return (
+    <main className="page-container state-page">
+      <h1>Page not found</h1>
+      <p>The page you requested does not exist.</p>
+      <Link className="text-link" to="/">Return to the catalogue</Link>
+    </main>
+  );
+}
 
 export default function App() {
   return (
-    <div className="app-shell">
-      <header className="site-header">
-        <Link className="brand" to="/" aria-label="Midnight Library home">
-          <span className="brand-mark">M</span>
-          <span>
-            <strong>Midnight <em>Library</em></strong>
-            <small>THE ART OF DISCOVERY</small>
-          </span>
-        </Link>
-        <span className="header-note">A PLACE FOR EVERY STORY</span>
-      </header>
-
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/books/:id" element={<BookDetail />} />
-        <Route path="*" element={
-          <main className="page-container state-page">
-            <h1>Page not found</h1>
-            <p>The page you requested does not exist.</p>
-            <Link className="text-link" to="/">Return to the catalogue</Link>
-          </main>
-        } />
-      </Routes>
-
-      <footer className="site-footer">
-        MIDNIGHT LIBRARY <span>Read slowly. Discover endlessly.</span>
-      </footer>
-    </div>
+    <ReadingListProvider>
+      <div className="app-shell">
+        <Navbar />
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/books/:id" element={<BookDetail />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/reading-list" element={<ProtectedRoute><ReadingListPage /></ProtectedRoute>} />
+          <Route path="/spaces/book" element={<ProtectedRoute><SpaceBookingPage /></ProtectedRoute>} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+        <footer className="site-footer">
+          MIDNIGHT LIBRARY <span>Read slowly. Discover endlessly.</span>
+        </footer>
+      </div>
+    </ReadingListProvider>
   );
 }
