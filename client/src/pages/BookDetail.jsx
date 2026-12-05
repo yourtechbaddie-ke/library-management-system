@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
-const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const API_URL = (import.meta.env.VITE_API_URL || 'https://midnight-library-api.onrender.com/api').replace(/\/$/, '');
 
 export default function BookDetail() {
   const { id } = useParams();
@@ -60,7 +60,8 @@ export default function BookDetail() {
     <main className="page-container detail-page">
       <Link className="back-link" to="/">← Back to the collection</Link>
       <article className="detail-layout">
-        <div className="detail-cover" aria-hidden="true">
+        <div className="detail-cover" aria-label={`Cover of ${book.title}`} style={{ position: 'relative', overflow: 'hidden' }}>
+          <img src={`https://covers.openlibrary.org/b/isbn/${encodeURIComponent(book.isbn)}-L.jpg`} alt={`Cover of ${book.title}`} loading="lazy" onError={(event) => { event.currentTarget.style.display = 'none'; }} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
           <span className="cover-kicker">MIDNIGHT LIBRARY</span>
           <strong>{book.title}</strong>
           <span className="cover-author">{book.author}</span>
