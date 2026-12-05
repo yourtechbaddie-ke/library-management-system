@@ -15,6 +15,10 @@ This folder documents the Week 4 work extending the React/Vite patron catalogue 
 | Book cards | `client/src/components/BookCard.jsx` supports adding and removing books from the reading list. |
 | Navigation | `client/src/components/Navbar.jsx` displays reading-list count and navigation links. |
 
+## Submitted implementation snapshots
+
+The Week 4 implementation files are also included in this folder under [`implementation/`](./implementation/) so the assignment is self-contained. The live application continues to use the canonical files under `client/src/`; these snapshots mirror the exact source files at the time of submission. Included files: `App.jsx`, `ReadingListContext.jsx`, `ProtectedRoute.jsx`, `LoginPage.jsx`, `RegisterPage.jsx`, `ReadingListPage.jsx`, `BookCard.jsx`, and `Navbar.jsx`.
+
 ## Authentication API contract
 
 The NestJS API uses the global `/api` prefix. Configure `VITE_API_URL` to the API base URL ending in `/api`.
