@@ -1,7 +1,10 @@
 import { Link } from 'react-router-dom';
+import { useReadingList } from '../context/ReadingListContext.jsx';
 
 export default function BookCard({ book }) {
   const genreName = book.genre?.name || 'Library collection';
+  const { books, addBook, removeBook } = useReadingList();
+  const saved = books.some((item) => String(item.id) === String(book.id));
 
   return (
     <article className="book-card">
@@ -23,6 +26,9 @@ export default function BookCard({ book }) {
           </div>
         </div>
       </Link>
+      <button className="save-book-button" type="button" onClick={() => saved ? removeBook(book.id) : addBook(book)} aria-pressed={saved}>
+        {saved ? '✓ Saved to reading list' : '+ Add to reading list'}
+      </button>
     </article>
   );
 }
