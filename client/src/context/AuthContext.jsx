@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 const AuthContext = createContext(null);
 
@@ -25,7 +25,7 @@ function readStoredAuth() {
 export function AuthProvider({ children }) {
   const [auth, setAuth] = useState(readStoredAuth);
 
-  function login(accessToken, user = null) {
+  const login = useCallback((accessToken, user = null) => {
     if (!accessToken) {
       throw new Error('A valid access token is required to sign in.');
     }
@@ -37,21 +37,23 @@ export function AuthProvider({ children }) {
       } else {
         localStorage.removeItem('midnight-library-user');
       }
-    } catch (error) {
+    } catch {
       throw new Error('Your browser could not save the sign-in session. Check its storage settings.');
     }
 
     setAuth({ token: accessToken, user });
-  }
+  }, []);
 
-  function logout() {
+  const logout = useCallback(() => {
     try {
       localStorage.removeItem('midnight-library-token');
       localStorage.removeItem('midnight-library-user');
-    } finally {
-      setAuth({ token: null, user: null });
+    } catch {
+      // Keep the in-memory session cleared even when browser storage is unavailable.
     }
-  }
+
+    setAuth({ token: null, user: null });
+  }, []);
 
   const value = useMemo(() => ({
     token: auth.token,
@@ -59,7 +61,7 @@ export function AuthProvider({ children }) {
     isAuthenticated: Boolean(auth.token),
     login,
     logout,
-  }), [auth]);
+  }), [auth, login, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
