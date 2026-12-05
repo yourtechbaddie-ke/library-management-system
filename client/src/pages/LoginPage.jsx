@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAuth } from '../context/AuthContext.jsx';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 const API_URL = (import.meta.env.VITE_API_URL || 'https://midnight-library-api.onrender.com/api').replace(/\/$/, '');
@@ -7,6 +8,7 @@ export default function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const notice = location.state?.notice;
@@ -29,8 +31,7 @@ export default function LoginPage() {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || 'Unable to sign in. Check your email and password.');
       if (!payload.access_token) throw new Error('The API response did not include an access token.');
-      localStorage.setItem('midnight-library-token', payload.access_token);
-      if (payload.user) localStorage.setItem('midnight-library-user', JSON.stringify(payload.user));
+      login(payload.access_token, payload.user || null);
       navigate(location.state?.from?.pathname || '/reading-list', { replace: true });
     } catch (requestError) {
       setError(requestError.message || 'Sign in failed. Please try again.');
