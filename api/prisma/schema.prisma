@@ -39,6 +39,13 @@ model Book {
   genreId       Int
   genre         Genre    @relation(fields: [genreId], references: [id])
   createdAt     DateTime @default(now())
+  description   String?
+  chapterSummaries String?
+  tableOfContents String?
+  readingPreview String?
+  fullTextUrl   String?
+  contentSourceUrl String?
+  rightsStatus  String   @default("COPYRIGHTED")
   reviews       Review[]
 
   @@index([genreId])
