@@ -104,6 +104,19 @@ async function main() {
     }
   });
 
-  console.log(`Seeded ${genres.length} genres, ${books.length} books, reader metadata, 2 users and 3 reviews.`);
+  const spaces = [
+    { name: 'Quiet Study Room', description: 'A small room for focused individual or group study.', capacity: 4, location: 'Library' },
+    { name: 'Discussion Room', description: 'A bookable room for collaborative study sessions.', capacity: 8, location: 'Library' },
+    { name: 'Main Reading Hall', description: 'Shared reading and study space.', capacity: 30, location: 'Library' },
+  ];
+  for (const space of spaces) {
+    await prisma.space.upsert({
+      where: { name: space.name },
+      update: { description: space.description, capacity: space.capacity, location: space.location, isActive: true },
+      create: space,
+    });
+  }
+
+  console.log(`Seeded ${genres.length} genres, ${books.length} books, reader metadata, 2 users, 3 spaces and 3 reviews.`);
 }
 main().catch((error) => { console.error(error); process.exit(1); }).finally(async () => prisma.$disconnect());
