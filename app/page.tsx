@@ -23,7 +23,7 @@ const demoBooks:Book[]=[
 {id:15,title:"The Girl with the Dragon Tattoo",author:"Stieg Larsson",isbn:"9780307454546",publishedYear:2005,copies:2,genreId:5,genre:demoGenres[4]},
 {id:16,title:"Gone Girl",author:"Gillian Flynn",isbn:"9780307588371",publishedYear:2012,copies:3,genreId:5,genre:demoGenres[4]}
 ];
-const API=(process.env.NEXT_PUBLIC_API_URL||"").replace(/\/$/,"");
+const API=(process.env.NEXT_PUBLIC_API_URL||"https://midnight-library-api.onrender.com").replace(/\/$/,"");
 const coverColors=["coverA","coverB","coverC","coverD","coverE","coverF","coverG"];
 export default function Home(){
  const [books,setBooks]=useState<Book[]>(demoBooks),[genres,setGenres]=useState<Genre[]>(demoGenres),[query,setQuery]=useState(""),[genre,setGenre]=useState(""),[saved,setSaved]=useState<number[]>([]),[savedOnly,setSavedOnly]=useState(false),[loading,setLoading]=useState(!!API),[message,setMessage]=useState(API?"Connecting to the library catalogue…":"Preview collection · API not connected"),[token,setToken]=useState(""),[user,setUser]=useState<User|null>(null),[loginOpen,setLoginOpen]=useState(false),[addOpen,setAddOpen]=useState(false),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[form,setForm]=useState({title:"",author:"",isbn:"",genreId:"1",publishedYear:String(new Date().getFullYear()),copies:"1"});
