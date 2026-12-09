@@ -45,7 +45,6 @@ export function BookDetailClient({ book, initialReviews }: { book: Book; initial
           <BorrowButton bookId={book.id} />
           <button type="button" className="button button-quiet" onClick={() => toggle(book)}>{saved ? '♥ Saved to reading list' : '♡ Save for later'}</button>
         </div>
-        {book.publicDomainCandidate && book.fullTextUrl ? <p><a className="back-link" href={book.fullTextUrl} target="_blank" rel="noreferrer">Open the Project Gutenberg book page ↗</a></p> : null}
         {book.ebookUrl ? <p><a className="back-link" href={book.ebookUrl} target="_blank" rel="noreferrer">View the source book record ↗</a></p> : null}
         <p className="muted-small">The rights label is a conservative screening aid, not legal advice. Verify the specific edition and translation rights before copying or redistributing a text.</p>
       </div>
