@@ -1,133 +1,162 @@
 # Midnight Library — Library Management System
 
-A full-stack library catalogue with a Midnight Library editorial interface, a NestJS REST API, Prisma and PostgreSQL.
+A full-stack library management application built around a single official Next.js and React frontend, a NestJS REST API, Prisma and PostgreSQL.
 
-## Project structure
+## Official application
 
-- `app/` — **primary Next.js frontend** (the application served from the repository root).
-- `api/` — NestJS REST API, authentication, Prisma data layer, migrations and seed script.
-- `client/` — standalone React/Vite patron-facing catalogue for Week 3.
-- `web/` — standalone HTML catalogue preview.
-- `docs/` — API request collection.
-- `assignments/` — weekly PLP assignment deliverables and verification instructions.
+**Official frontend:** https://library-management-system-web-two.vercel.app
 
-## Frontend design
+The only official capstone frontend is the Next.js App Router application in the repository root under app/. The Vite application in client/ is retained as historical Week 3/4/5 assignment and reference work; it is not a second production frontend.
 
-The main application uses the Midnight Library direction: midnight charcoal, forest green, warm ivory and antique gold; Playfair Display editorial headings; a responsive sidebar; genre browsing; reading-list saves; and carefully constrained book-cover typography. Long titles and author names are clamped inside their cover frames and catalogue cards.
+## Technology stack
 
-## Week 3 — Build the Library Catalog & Search
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js 16.5.0 App Router, React 19.2.6, TypeScript 5.6 |
+| Browser session | Same-origin Next.js route handlers and HTTP-only cookie |
+| Backend | NestJS REST API |
+| Database | PostgreSQL |
+| ORM and migrations | Prisma |
+| Authentication | JWT with API-side role guards |
+| Frontend hosting | Vercel |
+| API hosting | Render |
 
-The patron-facing React/Vite application is in `client/`. It includes the catalogue route `/`, book detail route `/books/:id`, debounced title/author search, genre filtering, title/author sorting, loading/error/empty states and API integration.
+The backend remains a modular monolith. The browser communicates with same-origin Next.js API routes, which forward approved requests to the NestJS API. Database credentials and JWT signing secrets are never exposed to browser code.
 
-- Assignment brief and run instructions: [assignments/week-3/README.md](assignments/week-3/README.md)
-- Vite entry point: `client/src/main.jsx`
-- Catalogue page: `client/src/pages/HomePage.jsx`
-- Book grid and cards: `client/src/components/`
-- Detail page: `client/src/pages/BookDetail.jsx`
-- Vercel SPA fallback: `client/vercel.json`
+## Application capabilities
 
-For local development, copy `client/.env.example` to `client/.env` and set `VITE_API_URL=http://localhost:3001/api`. Configure the deployed Vite project with the public origin of the separately deployed API plus `/api`. Do not put database credentials or JWT secrets in Vite variables.
+### Patron experience
 
-## Week 4 & 5 — Reading List, Auth Flow & Space Booking
+- Browse the live catalogue and filter by genre.
+- Search titles, authors and ISBNs.
+- Open individual book details.
+- Register as a patron and sign in.
+- Save books to a browser-persisted reading list.
+- Submit borrow requests and view personal request history.
+- Browse study spaces and reserve time slots.
+- Submit one-to-five-star book reviews and update an existing review.
 
-The Week 4 frontend work is documented in [assignments/week-4/README.md](assignments/week-4/README.md): a localStorage-persisted reading-list reducer/context, controlled authentication forms, JWT-based protected routes, a navbar reading-list count, and the initial controlled space-booking form. Week 5 extends the backend with borrow tracking, the booking API, librarian-only management routes, and the `/admin` dashboard; see [assignments/week-5/README.md](assignments/week-5/README.md) for its migration, API contract, business rules, and verification record.
+### Librarian experience
 
-## Week 6 — React Hooks Refresher
+- Manage catalogue records and genres.
+- Review and update borrow-request statuses.
+- Inspect space bookings.
+- Add study spaces.
+- Access the librarian workspace only with a librarian account.
 
-The Week 6 implementation is documented in [assignments/week-6/README.md](assignments/week-6/README.md). It builds on the Week 4–5 features without replacing them:
+All privileged actions are protected by NestJS JWT and role guards. Frontend navigation is not the security boundary.
 
-- `useState` powers the controlled login, registration, and space-booking forms.
-- `useContext` exposes shared authentication state through `client/src/context/AuthContext.jsx`; the Navbar, login page, and protected routes consume it directly.
-- `useReducer` continues to manage reading-list actions in `client/src/context/ReadingListContext.jsx`, including duplicate protection and localStorage persistence.
-- `ProtectedRoute` uses the shared auth context for frontend navigation while NestJS JWT and role guards remain the actual security boundary.
+## Repository structure
 
-The dedicated Week 6 folder contains the assignment guide, progress log, and implementation snapshots. The canonical running application remains under `client/src/`.
+- app/ — **official Next.js capstone frontend**.
+- api/ — NestJS REST API, authentication, Prisma schema, migrations, seed and tests.
+- client/ — standalone React/Vite implementation retained for earlier weekly assignment evidence.
+- web/ — standalone HTML catalogue preview retained as earlier work.
+- docs/ — API request collection.
+- assignments/ — weekly PLP assignment deliverables and implementation evidence.
+- SYSTEM_DESIGN.md — architecture, workflows, data model and security decisions.
+- DEPLOYMENT.md — environment configuration and release/smoke-test procedure.
+- CONTRIBUTIONS.md — individual contribution record.
 
-## Frontend API configuration
+## System design
 
-The Next.js frontend can run in preview mode with sample catalogue data. To load live records, set the public environment variable:
+Read [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) for the architecture diagram, data model, authentication flow, borrow and booking workflows, security model, deployment topology and protected repository boundaries.
 
-```env
-NEXT_PUBLIC_API_URL=https://your-api-host.example
-```
+## API routes
 
-Use the API origin only (no trailing slash and no `/api` suffix). The Next.js frontend calls `/api/books`, `/api/genres`, and `/api/auth/login` itself.
+The NestJS API applies the global /api prefix. Important routes include:
 
-## API environment
+| Route | Access | Purpose |
+|---|---|---|
+| GET /api/health | Public | API and database health |
+| GET /api/books | Public | Paginated catalogue |
+| GET /api/books/:id | Public | Book details |
+| GET /api/genres | Public | Genre catalogue |
+| POST /api/auth/register | Public | Create a patron account |
+| POST /api/auth/login | Public | Issue a JWT |
+| GET /api/users/profile | Authenticated | Current member profile |
+| POST /api/borrow-requests | Patron | Submit borrow request |
+| GET /api/reader/borrow-requests | Patron | Own borrow history |
+| GET /api/reader/bookings | Patron | Own booking history |
+| GET /api/spaces | Public | Active study spaces |
+| POST /api/bookings | Authenticated | Reserve a space |
+| GET /api/reviews/book/:bookId | Public | Reviews and rating summary |
+| POST /api/reviews/book/:bookId | Authenticated | Create or update own review |
+| GET /api/borrow-requests | Librarian | All borrow requests |
+| PATCH /api/borrow-requests/:id | Librarian | Update request status |
+| GET /api/bookings | Librarian | All space bookings |
+| POST /api/books | Librarian | Add catalogue record |
+| PATCH /api/books/:id | Librarian | Update catalogue record |
+| DELETE /api/books/:id | Librarian | Remove catalogue record |
+| POST /api/spaces | Librarian | Create study space |
 
-Configure these server-side variables on the API host. Never commit real credentials:
+## Local development
 
-```env
-DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE?sslmode=require
-JWT_SECRET=replace-with-a-long-random-secret-at-least-32-characters
-WEB_ORIGIN=https://your-frontend-domain.example
-```
+### 1. Configure the API
 
-The API mounts its routes under the global `/api` prefix. CORS allows only the origin(s) listed in `WEB_ORIGIN` (comma-separated if multiple). The API requires a reachable PostgreSQL database and the Prisma migrations to be applied before live data is available.
+Create api/.env from api/.env.example and set a private PostgreSQL connection string and JWT secret.
 
-## Run locally
+~~~bash
+cd api
+npm install
+npx prisma validate
+npx prisma generate
+npx prisma migrate deploy
+npm run seed
+npm run start:dev
+~~~
 
-1. Create a PostgreSQL database and configure `api/.env` using `api/.env.example`.
-2. From `api/`, install dependencies and start the API:
+The API defaults to http://localhost:3001.
 
-   ```bash
-   npm install
-   npx prisma validate
-   npx prisma generate
-   npx prisma migrate deploy
-   npm run seed
-   npm run start:dev
-   ```
+### 2. Configure the Next.js frontend
 
-   The API listens on `http://localhost:3001` by default.
+From the repository root, create a private .env.local file:
 
-3. From `client/`, copy the example environment file and start the Week 3 client:
+~~~env
+NEXT_PUBLIC_API_URL=http://localhost:3001
+~~~
 
-   ```bash
-   cp .env.example .env
-   npm install
-   npm run dev
-   ```
+Then run:
 
-   The Vite client normally runs at `http://localhost:5173`. Include this origin in the API's `WEB_ORIGIN`.
+~~~bash
+npm install
+npm run dev
+~~~
 
-4. From the repository root, set `NEXT_PUBLIC_API_URL=http://localhost:3001`, then run:
+Open http://localhost:3000.
 
-   ```bash
-   npm install
-   npm run dev
-   ```
-
-5. Open the Next.js development URL shown by the terminal (normally `http://localhost:3000`).
+The Next.js application reads the API origin server-side. The browser calls same-origin Next.js routes; it does not receive the JWT.
 
 ## Deployment
 
-- Deploy the repository root as the Next.js frontend (root directory `.`).
-- Deploy the Week 3 Vite client as a separate Vercel project with root directory `client`, framework Vite, build command `npm run build`, and output directory `dist`.
-- Set `VITE_API_URL` in the Vite project to the deployed API origin ending in `/api`.
-- Deploy `api/` as a separate NestJS service with its own `DATABASE_URL`, `JWT_SECRET`, and `WEB_ORIGIN` environment variables.
-- Apply Prisma migrations and seed data against the production database before expecting live catalogue records.
+- Vercel project: library-management-system-web.
+- Vercel root directory: repository root.
+- Official production domain: https://library-management-system-web-two.vercel.app.
+- API service: midnight-library-api on Render.
+- API origin: https://midnight-library-api.onrender.com.
+- Configure the frontend API origin in Vercel using NEXT_PUBLIC_API_URL or the server-only LIBRARY_API_URL.
+- Configure DATABASE_URL, JWT_SECRET and WEB_ORIGIN on the API host. Set INITIAL_LIBRARIAN_EMAIL (and, only when needed, INITIAL_LIBRARIAN_PASSWORD) to bootstrap the approved librarian account; see DEPLOYMENT.md.
+- Apply Prisma migrations with prisma migrate deploy before releasing API code.
 
-The frontend's sample catalogue is a preview fallback, not a substitute for a configured API and production database.
+See [DEPLOYMENT.md](DEPLOYMENT.md) for the full release order and post-deployment smoke tests.
 
-## Schema Decisions
+**Database continuity warning:** the currently linked Render free PostgreSQL instance is scheduled to expire on 1 January 2027. A durable replacement and verified data migration are required before that date. Do not assume a READY frontend deployment means the database is permanent or the API is healthy.
 
-The catalogue uses a relational design with separate `User`, `Genre`, and `Book` models. `Role` is an enum with the two allowed values, `PATRON` and `LIBRARIAN`, so the database and generated Prisma client share a constrained set of user roles.
+## Weekly assignment evidence
 
-A `Book` references a `Genre` through the scalar foreign key `genreId` and the Prisma relation `genre`. Genre information is stored once and reused by many books (one-to-many). This avoids repeating genre names and descriptions in every book row, prevents inconsistent spellings or descriptions, and lets PostgreSQL enforce referential integrity. The `genreId` index supports common catalogue lookups.
+The earlier weekly assignment folders remain part of the submission and are not replaced by the capstone frontend.
 
-The optional stretch requirement is included through `Review`: each review belongs to one book and one user. A compound unique constraint on `(bookId, userId)` prevents the same user from reviewing the same book more than once. Reviews are deleted when their associated book or user is deleted; a genre cannot be deleted while books still reference it.
+- [Week 1 — Schema design and migration](assignments/week-1/README.md)
+- [Week 2 — Database relationships](assignments/week-2/README.md)
+- [Week 3 — Library catalogue and search](assignments/week-3/README.md)
+- [Week 4 — Reading list, authentication and booking form](assignments/week-4/README.md)
+- [Week 5 — Borrow tracking and space booking API](assignments/week-5/README.md)
+- [Week 6 — Hooks refresher and implementation evidence](assignments/week-6/README.md)
 
-**Prisma vs. a document database:** in a document database, it can feel natural to embed a genre object inside each book document. In Prisma with PostgreSQL, the relationship is modeled explicitly using a foreign key and relation field. This requires thinking about joins and referential actions, but it keeps shared genre data normalized and consistent.
+The root Next.js app is the official integrated capstone application. The Week 3 Vite client and Week 6 snapshots remain preserved as evidence of the earlier weekly work.
 
-## Week 1 — Design & Migrate Your Library Schema
+## Quality checks
 
-The Week 1 assignment deliverables are organized in [assignments/week-1/README.md](assignments/week-1/README.md). The canonical implementation remains under `api/prisma/` so the NestJS application and database migration workflow use the same schema.
+The GitHub Actions workflow validates the Prisma schema, applies migrations to a disposable CI PostgreSQL service, builds the NestJS API, runs API unit tests, builds the historical Vite assignment client and builds the official Next.js frontend.
 
-- Prisma schema: `api/prisma/schema.prisma`
-- Idempotent seed: `api/prisma/seed.ts` (5 genres and 16 books)
-- NestJS Prisma lifecycle: `api/src/prisma/prisma.service.ts`
-- Safe environment template: `api/.env.example`
-- Initial SQL migration: `api/prisma/migrations/20261202100000_week_1_library_schema/migration.sql`
-
-Run the validation, generation, migration, and seed commands from `api/` after configuring a private `.env`. The seed uses upserts and is safe to run repeatedly.
+A successful build does not by itself prove that the production API, database, authentication or user journeys work. Use the smoke-test checklist in DEPLOYMENT.md and record the actual results.

@@ -1,52 +1,26 @@
-"use client";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { apiServerRequest } from './lib/server-api';
+import type { Book, Genre } from './lib/types';
+import { CatalogExplorer } from './components/CatalogExplorer';
 
-type Genre={id:number;name:string;description?:string|null};
-type Book={id:number;title:string;author:string;isbn:string;publishedYear:number;copies:number;genreId:number;genre?:Genre};
-type User={id:number;name:string;email:string;role:"PATRON"|"LIBRARIAN"};
-const demoGenres:Genre[]=[{id:1,name:"Fiction"},{id:2,name:"Science Fiction"},{id:3,name:"History"},{id:4,name:"Technology"},{id:5,name:"Mystery"}];
-const demoBooks:Book[]=[
-{id:1,title:"Things Fall Apart",author:"Chinua Achebe",isbn:"9780385474542",publishedYear:1958,copies:3,genreId:1,genre:demoGenres[0]},
-{id:2,title:"Half of a Yellow Sun",author:"Chimamanda Ngozi Adichie",isbn:"9780007200283",publishedYear:2006,copies:2,genreId:1,genre:demoGenres[0]},
-{id:3,title:"The Kite Runner",author:"Khaled Hosseini",isbn:"9781594631931",publishedYear:2003,copies:4,genreId:1,genre:demoGenres[0]},
-{id:4,title:"Dune",author:"Frank Herbert",isbn:"9780441013593",publishedYear:1965,copies:3,genreId:2,genre:demoGenres[1]},
-{id:5,title:"Neuromancer",author:"William Gibson",isbn:"9780441569595",publishedYear:1984,copies:2,genreId:2,genre:demoGenres[1]},
-{id:6,title:"The Left Hand of Darkness",author:"Ursula K. Le Guin",isbn:"9780441478125",publishedYear:1969,copies:2,genreId:2,genre:demoGenres[1]},
-{id:7,title:"Sapiens",author:"Yuval Noah Harari",isbn:"9780062316110",publishedYear:2011,copies:5,genreId:3,genre:demoGenres[2]},
-{id:8,title:"Guns, Germs, and Steel",author:"Jared Diamond",isbn:"9780393317558",publishedYear:1997,copies:2,genreId:3,genre:demoGenres[2]},
-{id:9,title:"The Fate of Africa",author:"Martin Meredith",isbn:"9781610396356",publishedYear:2005,copies:2,genreId:3,genre:demoGenres[2]},
-{id:10,title:"Clean Code",author:"Robert C. Martin",isbn:"9780132350884",publishedYear:2008,copies:4,genreId:4,genre:demoGenres[3]},
-{id:11,title:"The Pragmatic Programmer",author:"Andrew Hunt and David Thomas",isbn:"9780135957059",publishedYear:2019,copies:3,genreId:4,genre:demoGenres[3]},
-{id:12,title:"Designing Data-Intensive Applications",author:"Martin Kleppmann",isbn:"9781449373320",publishedYear:2017,copies:3,genreId:4,genre:demoGenres[3]},
-{id:13,title:"The Hound of the Baskervilles",author:"Arthur Conan Doyle",isbn:"9780140437867",publishedYear:1902,copies:2,genreId:5,genre:demoGenres[4]},
-{id:14,title:"And Then There Were None",author:"Agatha Christie",isbn:"9780062073488",publishedYear:1939,copies:3,genreId:5,genre:demoGenres[4]},
-{id:15,title:"The Girl with the Dragon Tattoo",author:"Stieg Larsson",isbn:"9780307454546",publishedYear:2005,copies:2,genreId:5,genre:demoGenres[4]},
-{id:16,title:"Gone Girl",author:"Gillian Flynn",isbn:"9780307588371",publishedYear:2012,copies:3,genreId:5,genre:demoGenres[4]}
-];
-const API=(process.env.NEXT_PUBLIC_API_URL||"https://midnight-library-api.onrender.com").replace(/\/$/,"");
-const coverColors=["coverA","coverB","coverC","coverD","coverE","coverF","coverG"];
-export default function Home(){
- const [books,setBooks]=useState<Book[]>(demoBooks),[genres,setGenres]=useState<Genre[]>(demoGenres),[query,setQuery]=useState(""),[genre,setGenre]=useState(""),[saved,setSaved]=useState<number[]>([]),[savedOnly,setSavedOnly]=useState(false),[loading,setLoading]=useState(!!API),[message,setMessage]=useState(API?"Connecting to the library catalogue…":"Preview collection · API not connected"),[token,setToken]=useState(""),[user,setUser]=useState<User|null>(null),[loginOpen,setLoginOpen]=useState(false),[addOpen,setAddOpen]=useState(false),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[form,setForm]=useState({title:"",author:"",isbn:"",genreId:"1",publishedYear:String(new Date().getFullYear()),copies:"1"});
- useEffect(()=>{if(!API)return;let active=true;(async()=>{try{const [br,gr]=await Promise.all([fetch(API+"/api/books?limit=100"),fetch(API+"/api/genres")]);if(!br.ok||!gr.ok)throw new Error("API returned "+br.status+" / "+gr.status);const [bd,gd]=await Promise.all([br.json(),gr.json()]);if(!active)return;setBooks(Array.isArray(bd?.data)?bd.data:Array.isArray(bd)?bd:[]);setGenres(Array.isArray(gd)?gd:[]);setMessage("Connected to live library data");}catch(e){if(active)setMessage("API connection unavailable · showing preview books");}finally{if(active)setLoading(false)}})();return()=>{active=false}},[]);
- const filtered=useMemo(()=>books.filter(b=>(!genre||(b.genre?.name||genres.find(g=>g.id===b.genreId)?.name)===genre)&&(!savedOnly||saved.includes(b.id))&&[b.title,b.author,b.isbn].join(" ").toLowerCase().includes(query.toLowerCase())),[books,genre,savedOnly,saved,query,genres]);
- const copies=books.reduce((n,b)=>n+Number(b.copies||0),0);
- const genreOf=(b:Book)=>b.genre?.name||genres.find(g=>g.id===b.genreId)?.name||"Uncategorised";
- async function login(e:FormEvent){e.preventDefault();if(!API){setMessage("Connect the API before signing in.");return}try{const r=await fetch(API+"/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Sign-in failed");setToken(d.access_token);setUser(d.user);setLoginOpen(false);setPassword("");setMessage("Signed in as "+d.user.name)}catch(err){setMessage(err instanceof Error?err.message:"Could not sign in")}}
- async function addBook(e:FormEvent){e.preventDefault();if(!API||!token){setMessage("Sign in with a librarian account to add books.");return}try{const r=await fetch(API+"/api/books",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({...form,genreId:Number(form.genreId),publishedYear:Number(form.publishedYear),copies:Number(form.copies)})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not add book");setBooks(v=>[d,...v]);setAddOpen(false);setForm({title:"",author:"",isbn:"",genreId:String(genres[0]?.id||1),publishedYear:String(new Date().getFullYear()),copies:"1"});setMessage("Book added to the live catalogue")}catch(err){setMessage(err instanceof Error?err.message:"Could not add book")}}
- function toggleSave(id:number){setSaved(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id])}
- return <main className="shell">
- <aside className="sidebar"><div className="brand"><span className="brandmark">M</span><div><b>Midnight <i>Library</i></b><small>THE ART OF DISCOVERY</small></div></div>
- <div className="navlabel">YOUR SPACE</div><button className={!savedOnly&&!genre?"nav active":"nav"} onClick={()=>{setSavedOnly(false);setGenre("")}}><span>▤</span> All books <small>{books.length}</small></button><button className={savedOnly?"nav active":"nav"} onClick={()=>{setSavedOnly(true);setGenre("")}}><span>♡</span> Reading list <small>{saved.length}</small></button>
- <div className="genreBlock"><div className="navlabel">BROWSE BY GENRE</div>{genres.map(g=><button key={g.id} className={genre===g.name?"nav active":"nav"} onClick={()=>{setGenre(genre===g.name?"":g.name);setSavedOnly(false)}}><span className="genreDot"/> {g.name}</button>)}</div>
- <div className="sidebarBottom"><div className="quoteCard"><span>❝</span><p>A library is not a luxury but one of the necessities of life.</p><small>— HENRY WARD BEECHER</small></div><div className="profile"><span className="avatar">{user?.name?.slice(0,1).toUpperCase()||"L"}</span><div><b>{user?.name||"Library Desk"}</b><small>{user?.role||"COLLECTION CURATOR"}</small></div>{user&&<button className="signout" onClick={()=>{setUser(null);setToken("")}}>↗</button>}</div></div></aside>
- <section className="main"><header className="topbar"><span className="crumb">The reading room　/　<b>{savedOnly?"Reading list":genre||"All books"}</b></span><div className="topRight"><span className="apiStatus"><i className={API&&!loading&&message.startsWith("Connected")?"online":""}/>{loading?"Connecting…":API?(message.startsWith("Connected")?"Live catalogue":"API offline"):"Preview mode"}</span>{user?<span className="userRole">{user.role}</span>:<button className="loginBtn" onClick={()=>setLoginOpen(true)}>Librarian sign in</button>}</div></header>
- <div className="content"><section className="welcome"><div><small className="eyebrow">WELCOME TO YOUR READING ROOM</small><h1>{savedOnly?"Your reading list.":genre?genre+".":"Every book holds a world."}</h1><p>{savedOnly?"The titles you have tucked away for later.":genre?"A shelf devoted to "+genre.toLowerCase()+".":"Wander through the shelves. Find a story that stays with you."}</p></div><button className="goldButton" onClick={()=>user?.role==="LIBRARIAN"?setAddOpen(true):setLoginOpen(true)}>＋　Add a title</button></section>
- <section className="stats"><article><span>▤</span><div><small>BOOKS IN THE COLLECTION</small><b>{books.length}</b><em>Stories waiting to be found</em></div></article><article><span>◈</span><div><small>AVAILABLE COPIES</small><b>{copies}</b><em>Ready for their next reader</em></div></article><article><span>✧</span><div><small>GENRE COLLECTIONS</small><b>{genres.length}</b><em>Different worlds to explore</em></div></article></section>
- <section className="feature"><div className="featureCopy"><small>FROM THE LIBRARIAN’S DESK · A THOUGHT FOR TODAY</small><h2>Lose yourself<br/>between the pages.</h2><p>Somewhere in this collection is a book you didn’t know you needed. Let curiosity lead the way.</p><button onClick={()=>{setGenre("");setSavedOnly(false);setQuery("");document.getElementById("shelves")?.scrollIntoView({behavior:"smooth"})}}>Explore the collection　↗</button></div><div className="stillLife" aria-hidden="true"><div className="orb"/><i/><b/><em/></div></section>
- <section id="shelves"><div className="sectionHead"><div><small className="eyebrow">THE LIBRARY SHELVES</small><h2>{savedOnly?"Your reading list":genre||"The collection"} <span>{filtered.length} titles</span></h2></div><div className="tools"><label className="search"><span>⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search a title or author…" /></label><select value={genre} onChange={e=>{setGenre(e.target.value);setSavedOnly(false)}}><option value="">All genres</option>{genres.map(g=><option key={g.id} value={g.name}>{g.name}</option>)}</select><button className="reset" onClick={()=>{setQuery("");setGenre("");setSavedOnly(false)}}>Reset</button></div></div>
- <div className="bookGrid">{filtered.map((b,i)=><article className="bookCard" key={b.id}><div className="coverStage"><div className={"bookCover "+coverColors[i%coverColors.length]}><small>MIDNIGHT LIBRARY</small><strong>{b.title}</strong><em>{b.author}</em></div><button className={saved.includes(b.id)?"save saved":"save"} onClick={()=>toggleSave(b.id)} aria-label="Toggle reading list">{saved.includes(b.id)?"♥":"♡"}</button></div><div className="bookInfo"><small>{genreOf(b)}</small><h3 title={b.title}>{b.title}</h3><p title={b.author}>{b.author}</p><div className="meta"><span>{b.publishedYear}</span><span>{b.copies} copies</span></div></div></article>)}{!filtered.length&&<div className="empty">No books found on this shelf. Try another search or genre.</div>}</div></section>
- <footer>MIDNIGHT LIBRARY · A PLACE FOR EVERY STORY <span>Read slowly. Discover endlessly.</span></footer></div>
- {loginOpen&&<div className="modalBackdrop" onClick={()=>setLoginOpen(false)}><form className="modal" onSubmit={login} onClick={e=>e.stopPropagation()}><button type="button" className="close" onClick={()=>setLoginOpen(false)}>×</button><small className="eyebrow">LIBRARIAN ACCESS</small><h2>Welcome back.</h2><p>Sign in to manage the library collection.</p><label>Email address<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="goldButton" type="submit">Sign in</button></form></div>}
- {addOpen&&<div className="modalBackdrop" onClick={()=>setAddOpen(false)}><form className="modal" onSubmit={addBook} onClick={e=>e.stopPropagation()}><button type="button" className="close" onClick={()=>setAddOpen(false)}>×</button><small className="eyebrow">ADD TO THE SHELVES</small><h2>Welcome a new story.</h2><label>Book title<input required maxLength={180} value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label><label>Author<input required maxLength={120} value={form.author} onChange={e=>setForm({...form,author:e.target.value})}/></label><label>ISBN<input required value={form.isbn} onChange={e=>setForm({...form,isbn:e.target.value})}/></label><div className="formGrid"><label>Genre<select value={form.genreId} onChange={e=>setForm({...form,genreId:e.target.value})}>{genres.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label><label>Year<input type="number" required value={form.publishedYear} onChange={e=>setForm({...form,publishedYear:e.target.value})}/></label></div><label>Total copies<input type="number" min="1" required value={form.copies} onChange={e=>setForm({...form,copies:e.target.value})}/></label><button className="goldButton" type="submit">Add to the collection</button></form></div>}
- {message&&!loading&&<div className="notice" role="status">{message}</div>}</section></main>
+export const dynamic = 'force-dynamic';
+
+type BookList = { data: Book[]; meta?: { total: number } };
+
+export default async function HomePage() {
+  let books: Book[] = [];
+  let genres: Genre[] = [];
+  let error = '';
+
+  try {
+    const [bookResult, genreResult] = await Promise.all([
+      apiServerRequest<BookList>('/api/books?limit=100'),
+      apiServerRequest<Genre[]>('/api/genres'),
+    ]);
+    books = Array.isArray(bookResult.data) ? bookResult.data : [];
+    genres = Array.isArray(genreResult) ? genreResult : [];
+  } catch (cause) {
+    error = cause instanceof Error ? cause.message : 'The library API could not be reached.';
+  }
+
+  return <CatalogExplorer books={books} genres={genres} error={error || undefined} />;
 }
