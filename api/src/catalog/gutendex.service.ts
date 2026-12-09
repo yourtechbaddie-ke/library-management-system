@@ -35,7 +35,7 @@ export class GutendexService {
       languages: book.languages ?? [],
       downloadCount: book.download_count ?? 0,
       coverUrl: null,
-      fullTextUrl: conservativePublicDomainCandidate ? 'https://www.gutenberg.org/ebooks/' + book.id : null,
+      fullTextUrl: null,
       ebookUrl: 'https://www.gutenberg.org/ebooks/' + book.id,
       rightsStatus: conservativePublicDomainCandidate ? 'PUBLIC_DOMAIN_CANDIDATE' : 'RIGHTS_REQUIRE_REVIEW',
       publicDomainCandidate: conservativePublicDomainCandidate,
