@@ -1,103 +1,45 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { BorrowStatus, Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { FirebaseService } from '../firebase/firebase.service';
+import { GutendexService } from '../catalog/gutendex.service';
 import { CreateBookDto } from './dto/create-book.dto';
 import { UpdateBookDto } from './dto/update-book.dto';
 
-const ACTIVE_BORROW_STATUSES = [BorrowStatus.REQUESTED, BorrowStatus.APPROVED, BorrowStatus.BORROWED];
-
 @Injectable()
 export class BooksService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly firebase: FirebaseService, private readonly catalog: GutendexService) {}
+
+  findAll(params: { genreId?: string; search?: string; page: number; limit: number }) {
+    return this.catalog.search(params.search ?? '', params.page, params.genreId);
+  }
+
+  async findOne(id: string) {
+    const live = await this.catalog.findById(id);
+    if (live) return live;
+    const doc = await this.firebase.db.collection('books').doc(id).get();
+    if (!doc.exists) throw new NotFoundException('Book not found');
+    return { id: doc.id, ...doc.data() };
+  }
 
   async create(dto: CreateBookDto) {
-    try {
-      const book = await this.prisma.book.create({ data: dto, include: { genre: true } });
-      return { ...book, availableCopies: book.copies };
-    } catch (e) {
-      this.handleError(e);
-    }
+    const ref = this.firebase.db.collection('books').doc();
+    const data = { ...dto, createdAt: new Date().toISOString(), source: 'LIBRARIAN_CATALOGUE', digitalAccess: false };
+    await ref.create(data);
+    return { id: ref.id, ...data };
   }
 
-  async findAll(params: { genreId?: number; search?: string; page: number; limit: number }) {
-    const { genreId, search, page, limit } = params;
-
-    const where: Prisma.BookWhereInput = {};
-    if (genreId) where.genreId = genreId;
-    if (search) {
-      where.OR = [
-        { title: { contains: search, mode: 'insensitive' } },
-        { author: { contains: search, mode: 'insensitive' } },
-        { isbn: { contains: search, mode: 'insensitive' } },
-      ];
-    }
-
-    const [data, total] = await this.prisma.$transaction([
-      this.prisma.book.findMany({
-        where,
-        skip: (page - 1) * limit,
-        take: limit,
-        orderBy: { id: 'asc' },
-        include: {
-          genre: true,
-          borrowRequests: {
-            where: { status: { in: ACTIVE_BORROW_STATUSES } },
-            select: { id: true },
-          },
-        },
-      }),
-      this.prisma.book.count({ where }),
-    ]);
-
-    return {
-      data: data.map(({ borrowRequests, ...book }) => ({
-        ...book,
-        availableCopies: Math.max(0, book.copies - borrowRequests.length),
-      })),
-      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
-    };
+  async update(id: string, dto: UpdateBookDto) {
+    const ref = this.firebase.db.collection('books').doc(id);
+    const doc = await ref.get();
+    if (!doc.exists) throw new NotFoundException('Only locally managed catalogue records can be edited');
+    await ref.update({ ...dto, updatedAt: new Date().toISOString() });
+    return { id, ...(await ref.get()).data() };
   }
 
-  async findOne(id: number) {
-    const book = await this.prisma.book.findUnique({
-      where: { id },
-      include: {
-        genre: true,
-        borrowRequests: {
-          where: { status: { in: ACTIVE_BORROW_STATUSES } },
-          select: { id: true },
-        },
-      },
-    });
-    if (!book) throw new NotFoundException(\`Book \${id} not found\`);
-    const { borrowRequests, ...details } = book;
-    return { ...details, availableCopies: Math.max(0, book.copies - borrowRequests.length) };
-  }
-
-  async update(id: number, dto: UpdateBookDto) {
-    await this.findOne(id);
-    try {
-      await this.prisma.book.update({ where: { id }, data: dto });
-      return this.findOne(id);
-    } catch (e) {
-      this.handleError(e);
-    }
-  }
-
-  async remove(id: number) {
-    await this.findOne(id);
-    try {
-      return await this.prisma.book.delete({ where: { id } });
-    } catch (e) {
-      this.handleError(e);
-    }
-  }
-
-  private handleError(e: unknown): never {
-    if (e instanceof Prisma.PrismaClientKnownRequestError) {
-      if (e.code === 'P2002') throw new ConflictException('A book with this ISBN already exists');
-      if (e.code === 'P2003') throw new ConflictException('This book cannot be removed or changed while related records exist');
-    }
-    throw e;
+  async remove(id: string) {
+    const ref = this.firebase.db.collection('books').doc(id);
+    const doc = await ref.get();
+    if (!doc.exists) throw new NotFoundException('Only locally managed catalogue records can be removed');
+    await ref.delete();
+    return { deleted: true, id };
   }
 }
