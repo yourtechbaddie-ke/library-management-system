@@ -135,7 +135,7 @@ The Next.js application reads the API origin server-side. The browser calls same
 - API service: midnight-library-api on Render.
 - API origin: https://midnight-library-api.onrender.com.
 - Configure the frontend API origin in Vercel using NEXT_PUBLIC_API_URL or the server-only LIBRARY_API_URL.
-- Configure DATABASE_URL, JWT_SECRET and WEB_ORIGIN on the API host.
+- Configure DATABASE_URL, JWT_SECRET and WEB_ORIGIN on the API host. Set INITIAL_LIBRARIAN_EMAIL (and, only when needed, INITIAL_LIBRARIAN_PASSWORD) to bootstrap the approved librarian account; see DEPLOYMENT.md.
 - Apply Prisma migrations with prisma migrate deploy before releasing API code.
 
 See [DEPLOYMENT.md](DEPLOYMENT.md) for the full release order and post-deployment smoke tests.
