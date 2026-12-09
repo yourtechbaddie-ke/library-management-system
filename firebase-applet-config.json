@@ -1,12 +1,10 @@
 {
-  "projectId": "cryptic-magnet-wsmzh",
-  "appId": "1:434299977911:web:923ca202178411fb1c0d32",
-  "apiKey": "AIzaSyCVxi2ieuELP8dnWy-URzClzTrKOoltfrg",
-  "authDomain": "cryptic-magnet-wsmzh.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-librarymanagemen-122eb478-eb8e-4e07-ad07-2ae1daf7ccdd",
-  "storageBucket": "cryptic-magnet-wsmzh.firebasestorage.app",
-  "messagingSenderId": "434299977911",
-  "measurementId": "",
-  "oAuthClientId": "434299977911-dd49hvbbpk3kl73of5bvqu1dqddae4kr.apps.googleusercontent.com",
-  "recaptchaSiteKey": ""
+  "apiKey": "AIzaSyC_LcLBneC-Evjx3pHRmqL3xBt_8xM5HRM",
+  "authDomain": "library-management-syste-4f3c4.firebaseapp.com",
+  "projectId": "library-management-syste-4f3c4",
+  "storageBucket": "library-management-syste-4f3c4.firebasestorage.app",
+  "messagingSenderId": "512486505262",
+  "appId": "1:512486505262:web:47ea6686968695e29458bf",
+  "measurementId": "G-QDV9VNFNEL",
+  "firestoreDatabaseId": "(default)"
 }
