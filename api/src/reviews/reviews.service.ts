@@ -23,9 +23,10 @@ export class ReviewsService {
       const user = await this.firebase.db.collection('users').doc(data.userId).get();
       return { id: doc.id, ...data, user: user.exists ? { id: user.id, name: user.data()?.name } : null };
     }));
-    const totalReviews = reviews.length;
+    const ratings = result.docs.map((doc) => Number(doc.data().rating)).filter((rating) => Number.isFinite(rating));
+    const totalReviews = ratings.length;
     const averageRating = totalReviews
-      ? Number((reviews.reduce((sum, review) => sum + Number(review.rating), 0) / totalReviews).toFixed(2))
+      ? Number((ratings.reduce((sum, rating) => sum + rating, 0) / totalReviews).toFixed(2))
       : 0;
     return { data: reviews, summary: { averageRating, totalReviews } };
   }
