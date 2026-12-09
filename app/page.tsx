@@ -20,13 +20,19 @@ export default async function HomePage() {
   let genres: Genre[] = [];
   let initialMeta: BookListMeta | undefined;
   let error = '';
+  let gutenbergError = '';
 
   try {
-    const [bookResult, genreResult, gutenbergBooks] = await Promise.all([
+    const [bookResult, genreResult] = await Promise.all([
       searchLivePublicDomainBooks({ page: 1, limit: 60 }),
       getLiveGenres(),
-      getScreenedGutenbergCollection(),
     ]);
+    let gutenbergBooks: Book[] = [];
+    try {
+      gutenbergBooks = await getScreenedGutenbergCollection();
+    } catch (cause) {
+      gutenbergError = cause instanceof Error ? cause.message : 'The featured Project Gutenberg shelf is temporarily unavailable.';
+    }
 
     const seen = new Set<string>();
     books = [...gutenbergBooks, ...(bookResult.data ?? [])].filter((book) => {
@@ -44,5 +50,13 @@ export default async function HomePage() {
     error = cause instanceof Error ? cause.message : 'The live catalogue service could not be reached.';
   }
 
-  return <CatalogExplorer books={books} genres={genres} initialMeta={initialMeta} error={error || undefined} />;
+  return (
+    <CatalogExplorer
+      books={books}
+      genres={genres}
+      initialMeta={initialMeta}
+      error={error || undefined}
+      gutenbergError={gutenbergError || undefined}
+    />
+  );
 }
