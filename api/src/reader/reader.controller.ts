@@ -1,27 +1,23 @@
 import { Controller, Get, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { PrismaService } from '../prisma/prisma.service';
+import { FirebaseService } from '../firebase/firebase.service';
 
 @Controller('reader')
 @UseGuards(JwtAuthGuard)
 export class ReaderController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly firebase: FirebaseService) {}
 
   @Get('borrow-requests')
-  borrowRequests(@Req() req: { user: { id: number } }) {
-    return this.prisma.borrowRequest.findMany({
-      where: { userId: req.user.id },
-      include: { book: { include: { genre: true } } },
-      orderBy: { requestedAt: 'desc' },
-    });
+  async borrowRequests(@Req() req: { user: { id: string } }) {
+    const result = await this.firebase.db.collection('borrowRequests')
+      .where('userId', '==', req.user.id).orderBy('requestedAt', 'desc').get();
+    return result.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
   }
 
   @Get('bookings')
-  bookings(@Req() req: { user: { id: number } }) {
-    return this.prisma.booking.findMany({
-      where: { userId: req.user.id },
-      include: { space: true },
-      orderBy: { startAt: 'desc' },
-    });
+  async bookings(@Req() req: { user: { id: string } }) {
+    const result = await this.firebase.db.collection('bookings')
+      .where('userId', '==', req.user.id).orderBy('startAt', 'desc').get();
+    return result.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
   }
 }
