@@ -45,7 +45,7 @@ The browser must never connect directly to PostgreSQL or receive database creden
 
 ## 3. Official technology choices
 
-- Frontend: Next.js App Router, React, TypeScript.
+- Frontend: Next.js 16.5.0 App Router, React 19.2.6, TypeScript 5.6.
 - API: NestJS modular monolith and REST.
 - Persistence: PostgreSQL.
 - ORM and migrations: Prisma.
