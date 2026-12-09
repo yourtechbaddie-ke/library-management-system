@@ -14,11 +14,14 @@ export class BooksService {
       ? await this.firebase.db.collection('books').orderBy('title').get()
       : null;
     const local = (localSnapshot?.docs ?? []).map((doc) => ({ id: doc.id, ...doc.data() }))
+      .filter((book: any) => book.source === 'LIBRARIAN_CATALOGUE')
       .filter((book: any) => !params.search || [book.title, book.author, book.isbn].join(' ').toLowerCase().includes(params.search.toLowerCase()))
       .filter((book: any) => !params.genreId || book.genreId === params.genreId);
-    const total = live.meta.total + local.length;
+    const liveIds = new Set(live.data.map((book) => book.id));
+    const additionalLocal = local.filter((book: any) => !liveIds.has(book.id));
+    const total = live.meta.total + additionalLocal.length;
     return {
-      data: [...live.data, ...local].slice(0, params.limit),
+      data: [...live.data, ...additionalLocal].slice(0, params.limit),
       meta: { ...live.meta, total, totalPages: Math.ceil(total / params.limit), hasMore: live.meta.hasMore, source: 'Project Gutenberg live catalogue plus librarian-managed records' },
     };
   }
