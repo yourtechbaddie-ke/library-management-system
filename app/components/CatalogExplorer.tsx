@@ -5,7 +5,7 @@ import { apiFetch } from '../lib/api-client';
 import type { Book, Genre } from '../lib/types';
 import { BookCard } from './BookCard';
 
-type BookList = { data: Book[]; meta?: { total: number; page: number; limit: number; totalPages: number } };
+type BookList = { data: Book[]; meta?: { total: number; page: number; limit: number; totalPages: number; hasMore?: boolean } };
 
 export function CatalogExplorer({ books, genres, initialMeta, error: initialError }: {
   books: Book[]; genres: Genre[]; initialMeta?: BookList['meta']; error?: string;
@@ -14,7 +14,7 @@ export function CatalogExplorer({ books, genres, initialMeta, error: initialErro
   const [genreId, setGenreId] = useState('all');
   const [results, setResults] = useState(books);
   const [page, setPage] = useState(initialMeta?.page || 1);
-  const [totalPages, setTotalPages] = useState(initialMeta?.totalPages || 1);
+  const [hasMore, setHasMore] = useState(initialMeta?.hasMore ?? false);
   const [total, setTotal] = useState(initialMeta?.total || books.length);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(initialError || '');
@@ -25,7 +25,7 @@ export function CatalogExplorer({ books, genres, initialMeta, error: initialErro
       setLoading(false);
       setResults(books);
       setPage(initialMeta?.page || 1);
-      setTotalPages(initialMeta?.totalPages || 1);
+      setHasMore(initialMeta?.hasMore ?? false);
       setTotal(initialMeta?.total || books.length);
       setError(initialError || '');
       return () => { active = false; };
@@ -41,7 +41,7 @@ export function CatalogExplorer({ books, genres, initialMeta, error: initialErro
         if (!active) return;
         setResults(response.data || []);
         setPage(response.meta?.page || 1);
-        setTotalPages(response.meta?.totalPages || 1);
+        setHasMore(response.meta?.hasMore ?? false);
         setTotal(response.meta?.total || response.data.length);
         setError('');
       } catch (cause) {
@@ -55,7 +55,7 @@ export function CatalogExplorer({ books, genres, initialMeta, error: initialErro
   }, [query, genreId, books, initialMeta, initialError]);
 
   async function loadMore() {
-    if (loading || page >= totalPages) return;
+    if (loading || !hasMore) return;
     setLoading(true);
     try {
       const params = new URLSearchParams({ page: String(page + 1), limit: '32' });
@@ -67,7 +67,7 @@ export function CatalogExplorer({ books, genres, initialMeta, error: initialErro
         return [...current, ...(response.data || []).filter((book) => !ids.has(book.id))];
       });
       setPage(response.meta?.page || page + 1);
-      setTotalPages(response.meta?.totalPages || totalPages);
+      setHasMore(response.meta?.hasMore ?? false);
       setTotal(response.meta?.total || total);
       setError('');
     } catch (cause) {
@@ -103,7 +103,7 @@ export function CatalogExplorer({ books, genres, initialMeta, error: initialErro
       {error ? <div className="error-state" role="alert"><strong>Live catalogue unavailable.</strong><p>{error}</p><p>No sample catalogue is substituted when the external source is unavailable.</p></div> : null}
       {!error && results.length === 0 ? <div className="empty-state">No live titles match that search. Try another title or subject.</div> : null}
       <div className="book-grid">{results.map((book) => <BookCard key={book.id} book={book} />)}</div>
-      {page < totalPages ? <div style={{ display: 'flex', justifyContent: 'center', marginTop: 28 }}>
+      {hasMore ? <div style={{ display: 'flex', justifyContent: 'center', marginTop: 28 }}>
         <button className="button button-quiet" type="button" disabled={loading} onClick={() => void loadMore()}>{loading ? 'Loading…' : 'Load more published titles'}</button>
       </div> : null}
     </section>
