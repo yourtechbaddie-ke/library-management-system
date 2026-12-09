@@ -4,7 +4,7 @@ import { CatalogExplorer } from './components/CatalogExplorer';
 
 export const dynamic = 'force-dynamic';
 
-type BookList = { data: Book[]; meta?: { total: number } };
+type BookList = { data: Book[]; meta?: { total: number; page: number; limit: number; totalPages: number } };
 
 export default async function HomePage() {
   let books: Book[] = [];
@@ -22,5 +22,5 @@ export default async function HomePage() {
     error = cause instanceof Error ? cause.message : 'The library API could not be reached.';
   }
 
-  return <CatalogExplorer books={books} genres={genres} error={error || undefined} />;
+  return <CatalogExplorer books={books} genres={genres} initialMeta={undefined} error={error || undefined} />;
 }
