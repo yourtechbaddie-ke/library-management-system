@@ -3,13 +3,9 @@ name: API CI
 on:
   push:
     branches: [main]
-    paths:
-      - "api/**"
-      - ".github/workflows/api-ci.yml"
+    paths: ["api/**", ".github/workflows/api-ci.yml"]
   pull_request:
-    paths:
-      - "api/**"
-      - ".github/workflows/api-ci.yml"
+    paths: ["api/**", ".github/workflows/api-ci.yml"]
 
 jobs:
   verify:
@@ -18,7 +14,8 @@ jobs:
       run:
         working-directory: api
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/library_ci?schema=public
+      FIREBASE_PROJECT_ID: demo-library
+      FIRESTORE_EMULATOR_HOST: 127.0.0.1:8080
       JWT_SECRET: ci-only-not-for-production
     steps:
       - name: Checkout repository
@@ -29,11 +26,9 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: npm install
-      - name: Validate Prisma schema
-        run: npx prisma validate
-      - name: Generate Prisma Client
-        run: npx prisma generate
       - name: Build API
         run: npm run build
       - name: Run unit tests
         run: npm test -- --coverage
+      - name: Run end-to-end tests against Firestore emulator
+        run: npx firebase emulators:exec --project demo-library --only firestore "npm run test:e2e"
