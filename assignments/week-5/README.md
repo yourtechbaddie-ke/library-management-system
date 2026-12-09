@@ -1,109 +1,88 @@
 # Week 5 — Borrow Tracking, Space Booking & Admin Routes
 
 **Repository:** `library-management-system`  
-**Assignment:** Complete the transactional core of the library system.
+**Submission folder:** `assignments/week-5/`
 
-The Week 5 backend implementation lives in `api/`. This folder tracks the assignment requirements and verification evidence. The application source of truth remains under `api/`. The librarian operations UI is available at `app/admin/page.tsx` and `/admin`.
+This folder contains the Week 5 implementation files themselves, not only a requirements summary. The executable application source remains in the repository's root `api/` project; the corresponding Week 5 files are mirrored here so an assessor opening this folder can inspect every required deliverable directly.
 
-## Assignment requirements
+## Deliverables included in this folder
 
-### 1. Prisma data model and migration
+| Requirement | Submission file |
+|---|---|
+| Prisma schema | `api/prisma/schema.prisma` |
+| Database migration | `api/prisma/migrations/20261205140000_week5_borrow_tracking_space_booking/migration.sql` |
+| Borrow request controller | `api/src/borrow-requests/borrow-requests.controller.ts` |
+| Borrow request service | `api/src/borrow-requests/borrow-requests.service.ts` |
+| Create borrow DTO | `api/src/borrow-requests/dto/create-borrow-request.dto.ts` |
+| Update borrow DTO | `api/src/borrow-requests/dto/update-borrow-request.dto.ts` |
+| Pure fine calculator | `api/src/borrow-requests/fine-calculator.ts` |
+| Fine calculator Jest tests | `api/src/borrow-requests/fine-calculator.spec.ts` |
+| Booking controller | `api/src/bookings/bookings.controller.ts` |
+| Booking service | `api/src/bookings/bookings.service.ts` |
+| Booking service Jest tests | `api/src/bookings/bookings.service.spec.ts` |
+| Create booking DTO | `api/src/bookings/dto/create-booking.dto.ts` |
 
-**File:** `api/prisma/schema.prisma`
+## 1. Prisma data model and migration
 
-- [x] Add `BorrowStatus` and `BookingStatus` enums.
-- [x] Add `BorrowRequest`, `Space`, and `Booking` models with their user/book/space relations.
-- [x] Preserve existing `User`, `Book`, and `Role` models and relations.
-- [x] Add a versioned SQL migration with indexes and foreign keys.
-- [x] Render deployment logs confirm Prisma found six migrations and reported **“No pending migrations to apply”** against the configured PostgreSQL database.
-- [x] Prisma Client generation and API build completed successfully in the deployed Render build/startup path.
+The Prisma schema defines `BorrowStatus` and `BookingStatus`, plus `BorrowRequest`, `Space`, and `Booking` models with relations to the existing users and books. The versioned SQL migration creates the related tables, foreign keys, and indexes without replacing the existing application schema.
 
-### 2. Borrow requests
+## 2. Borrow tracking
 
-- [x] `POST /api/borrow-requests` creates one request per selected book ID.
-- [x] Validate selected book IDs and derive the patron ID from JWT authentication.
-- [x] Librarian-only `GET /api/borrow-requests` and `PATCH /api/borrow-requests/:id`.
-- [x] On return, calculate and persist the fine using the due date, return date, and configured daily rate.
-- [x] Implement pure typed `calculateFine(dueDate, returnDate, ratePerDay)`.
-- [x] Add fine-calculator tests for early/on-time return, late return, rounding, invalid dates, and invalid rates.
+- `POST /api/borrow-requests` creates one request for each selected book ID.
+- The patron ID is taken from the authenticated JWT user, not from the request body.
+- DTO validation requires a non-empty array of unique positive integer book IDs.
+- Librarians can list requests and update request status through protected routes.
+- Returning a request persists the return date and a calculated fine.
+- The pure `calculateFine(dueDate, returnDate, ratePerDay)` function uses UTC calendar days, charges nothing through the due date, and rounds to two decimal places.
 
-### 3. Space bookings
+### Fine policy
 
-- [x] `POST /api/bookings` validates the requested space and booking interval.
-- [x] Check active overlaps with Prisma `findFirst` before creating a booking.
-- [x] Use half-open intervals; back-to-back bookings are allowed.
-- [x] Throw `ConflictException` when a conflict exists.
-- [x] Add service tests for successful creation, overlap conflicts, adjacent bookings, invalid intervals, and inactive spaces.
+The due date is free; each later UTC calendar day incurs the configured daily rate. The service reads `BORROW_FINE_RATE_PER_DAY` and defaults to `50` when the variable is not set. The library should configure the actual approved policy before production use. A due date is set 14 days ahead when a request is approved or marked borrowed and no due date already exists.
 
-### 4. Protected librarian routes
+The fine calculator tests cover early/on-time returns, overdue returns, decimal rounding, invalid dates, negative rates, and non-finite rates.
 
-- [x] List borrow requests.
-- [x] Update borrow-request status.
-- [x] View bookings.
-- [x] Enforce access on the backend using JWT authentication and the existing role guard.
+## 3. Space booking
 
-**Role compatibility:** the existing Prisma `Role` enum contains `PATRON` and `LIBRARIAN`. The management routes use `LIBRARIAN` rather than introducing an incompatible `ADMIN` role.
+- `POST /api/bookings` validates the space and requested time interval.
+- Inactive or missing spaces are rejected.
+- Existing `PENDING` and `CONFIRMED` bookings are checked for overlap.
+- The interval policy is half-open, `[startAt, endAt)`, so back-to-back bookings are allowed.
+- A conflicting request returns `ConflictException`.
+- DTO validation requires a positive integer space ID and ISO date strings.
 
-### 5. Optional admin frontend
+The booking service tests cover successful creation, overlapping bookings, adjacent bookings, invalid/reversed intervals, and inactive spaces.
 
-- [x] Librarian dashboard to review borrow requests and update their statuses.
-- [x] Librarian dashboard to view space bookings and operational summaries.
-- [x] Require librarian sign-in in the UI and enforce authorization again on every protected API route.
+**Concurrency note:** the application performs a conflict lookup before insertion. This handles normal concurrent usage but is not a database-level exclusion lock. A PostgreSQL exclusion constraint or carefully designed transaction/locking strategy is required before relying on this check under high concurrent booking load.
 
-## API contract
+## 4. Protected librarian routes
+
+Borrow-request listing and status updates, and booking listing, require JWT authentication plus the `LIBRARIAN` role. The existing Prisma role enum uses `PATRON` and `LIBRARIAN`; no incompatible `ADMIN` role is introduced.
+
+## 5. API contract
 
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
-| POST | `/api/borrow-requests` | Authenticated patron | Create a request for selected books |
+| POST | `/api/borrow-requests` | Authenticated patron | Create requests for selected books |
 | GET | `/api/borrow-requests` | Librarian | List requests |
 | PATCH | `/api/borrow-requests/:id` | Librarian | Update status and calculate fine on return |
 | POST | `/api/bookings` | Authenticated user | Create a space booking |
 | GET | `/api/bookings` | Librarian | View bookings |
 
-## Business rules
+## 6. Verification
 
-### Fine calculation
+The root API project contains the authoritative executable source and CI configuration. Run the checks from the repository root:
 
-- On or before the due date: zero fine.
-- After the due date: overdue UTC calendar days multiplied by the daily rate.
-- Result is clamped at zero and rounded to two decimal places.
-- The service reads `BORROW_FINE_RATE_PER_DAY`; it defaults to `50` if the variable is absent. Set this to the library's actual policy before production use.
-- Approval/borrow status sets a due date 14 days ahead if no due date exists.
+```bash
+cd api
+npm ci
+npx prisma validate
+npx prisma generate
+npm run build
+npm test -- --runInBand
+```
 
-### Booking overlap
+Previously recorded repository verification includes successful Prisma validation/client generation, API build, fine-calculator tests, booking service tests, and deployment startup. These historical checks do not replace a fresh CI run for this submission branch. Authenticated patron/librarian end-to-end transactions against the live PostgreSQL database remain a separate verification item.
 
-The overlap check uses half-open intervals `[startAt, endAt)`. An existing booking conflicts when its start is before the requested end and its end is after the requested start. Cancelled bookings do not block a new booking.
+## Application integration
 
-The required `findFirst` check prevents ordinary overlaps, but a read-then-create check alone is not a database-level concurrency lock. For high-concurrency production use, add a PostgreSQL exclusion constraint or transactional locking.
-
-## Verification status
-
-- [x] Prisma schema and migration files committed.
-- [x] Render deployment logs: Prisma found six migrations and no pending migrations on the configured PostgreSQL database.
-- [x] Render deployment logs: seed command completed; three spaces were seeded.
-- [x] Render startup logs: NestJS successfully started and registered the borrow-request and booking routes.
-- [x] Existing GitHub Actions verification previously recorded for Prisma validation, Prisma Client generation, API build, and Jest (commit `8056ea6`).
-- [x] Added a GitHub Actions API CI workflow for schema validation, generation, build, and tests.
-- [x] Expanded fine calculator tests and added booking service tests.
-- [x] Expanded fine calculator and booking service tests passed in the API CI workflow on commit `d539696`.
-- [x] The frontend CI build passed after adding the librarian dashboard (run `47517730063`).
-- [x] Librarian dashboard deployed to the production Vercel frontend on commit `313aff2`.
-- [ ] Complete authenticated patron/librarian end-to-end transactions against the live PostgreSQL database. This remains an explicit verification item; unit tests and successful service startup are not substitutes.
-
-## Implementation details
-
-- Borrow creation accepts `{ "bookIds": [1, 2] }`; the authenticated user is derived from JWT, never trusted from the request body.
-- Borrow status PATCH accepts a `BorrowStatus` and optional ISO `returnedAt`.
-- Booking creation accepts `spaceId`, ISO `startAt`, ISO `endAt`, and optional `purpose`.
-- The seed script reports three bookable spaces.
-- Existing authorization helpers are in `api/src/auth/roles.decorator.ts` and `api/src/auth/roles.guard.ts`.
-
-## Main files
-
-- Prisma schema: `api/prisma/schema.prisma`
-- Migration: `api/prisma/migrations/20261205140000_week5_borrow_tracking_space_booking/migration.sql`
-- Fine calculator: `api/src/borrow-requests/fine-calculator.ts`
-- Fine tests: `api/src/borrow-requests/fine-calculator.spec.ts`
-- Booking service tests: `api/src/bookings/bookings.service.spec.ts`
-- CI workflow: `.github/workflows/api-ci.yml`
-- Librarian dashboard: `app/admin/page.tsx` (production route `/admin`)
+The application modules and shared authentication/Prisma infrastructure are maintained in the root `api/src/` project. The optional librarian operations UI is at `app/admin/page.tsx` and is served at `/admin`.
