@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { FirebaseService } from '../firebase/firebase.service';
 import { GutendexService } from '../catalog/gutendex.service';
 import { CreateGenreDto } from './dto/create-genre.dto';
@@ -27,8 +27,7 @@ export class GenresService {
   async create(dto: CreateGenreDto) {
     const id = slug(dto.name);
     const ref = this.firebase.db.collection('genres').doc(id);
-    const existing = await ref.get();
-    if (existing.exists) throw new Error('Genre already exists');
+    if ((await ref.get()).exists) throw new ConflictException('Genre already exists');
     const data = { ...dto, createdAt: new Date().toISOString() };
     await ref.create(data);
     return { id, ...data };
@@ -42,16 +41,14 @@ export class GenresService {
 
   async update(id: string, dto: UpdateGenreDto) {
     const ref = this.firebase.db.collection('genres').doc(id);
-    const doc = await ref.get();
-    if (!doc.exists) throw new NotFoundException('Genre not found');
+    if (!(await ref.get()).exists) throw new NotFoundException('Genre not found');
     await ref.update(dto);
     return { id, ...(await ref.get()).data() };
   }
 
   async remove(id: string) {
     const ref = this.firebase.db.collection('genres').doc(id);
-    const doc = await ref.get();
-    if (!doc.exists) throw new NotFoundException('Genre not found');
+    if (!(await ref.get()).exists) throw new NotFoundException('Genre not found');
     await ref.delete();
     return { deleted: true, id };
   }
