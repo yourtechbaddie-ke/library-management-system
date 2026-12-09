@@ -49,7 +49,7 @@ export function BookDetailClient({ book, initialReviews }: { book: Book; initial
             <span>{book.availableCopies > 0 ? `${book.availableCopies} copies available` : 'No copies currently available'}</span>
           </div>
           <div className="detail-actions">
-            <BorrowButton bookId={book.id} copies={book.copies} />
+            <BorrowButton bookId={book.id} availableCopies={book.availableCopies} />
             <button type="button" className="button button-quiet" onClick={() => toggle(book)}>
               {saved ? '♥ Saved to reading list' : '♡ Save for later'}
             </button>
