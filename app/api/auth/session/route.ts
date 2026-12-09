@@ -5,7 +5,7 @@ import { API_ORIGIN } from '../../../lib/server-api';
 const COOKIE = 'midnight_library_session';
 
 export async function GET() {
-  const token = cookies().get(COOKIE)?.value;
+  const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return NextResponse.json({ user: null }, { status: 200 });
 
   try {
