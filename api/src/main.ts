@@ -13,20 +13,20 @@ async function bootstrap(): Promise<void> {
     }),
   );
 
-  const allowedOrigins = (process.env.WEB_ORIGIN ?? 'http://localhost:3000')
+  const configuredOrigins = (process.env.WEB_ORIGIN ?? '')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+  const defaultOrigins = process.env.NODE_ENV === 'production'
+    ? ['https://library-management-system-web-two.vercel.app']
+    : ['http://localhost:3000'];
+  const allowedOrigins = new Set([...configuredOrigins, ...defaultOrigins]);
 
   app.enableCors({
     origin: (origin, callback) => {
-      // Allow local development, the configured production origin, and Vercel
-      // deployment domains (including the selected project's generated URL).
-      if (
-        !origin ||
-        allowedOrigins.includes(origin) ||
-        /^https:\/\/[a-z0-9-]+(?:-[a-z0-9-]+)*\.vercel\.app$/i.test(origin)
-      ) {
+      // Server-to-server requests have no Origin header. Browser requests must
+      // come from an explicitly configured website origin.
+      if (!origin || allowedOrigins.has(origin)) {
         callback(null, true);
       } else {
         callback(new Error('Origin not allowed by CORS'), false);
