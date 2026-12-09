@@ -17,7 +17,7 @@ export class GenresService {
     ]);
     const subjects = new Map<string, { id: string; name: string; source: string }>();
     for (const book of live.data) for (const subject of book.subjects) {
-      const id = slug(subject);
+      const id = subject;
       if (id && !subjects.has(id)) subjects.set(id, { id, name: subject, source: 'Project Gutenberg' });
     }
     for (const doc of local.docs) subjects.set(doc.id, { id: doc.id, name: doc.data().name, source: 'Library' });
