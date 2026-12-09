@@ -7,14 +7,14 @@ export class ApiError extends Error {
 
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const cleanPath = path.replace(/^\/+/, '');
+  const headers = new Headers(init.headers);
+  if (!headers.has('Accept')) headers.set('Accept', 'application/json');
+  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+
   const response = await fetch(\`/api/backend/\${cleanPath}\`, {
     ...init,
+    headers,
     cache: 'no-store',
-    headers: {
-      Accept: 'application/json',
-      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(init.headers || {}),
-    },
   });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
