@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { API_ORIGIN } from '../../../lib/server-api';
+import { hasUntrustedOrigin } from '../../../lib/request-security';
 
 const COOKIE = 'midnight_library_session';
 
@@ -9,6 +10,9 @@ async function proxy(request: NextRequest, context: { params: { path: string[] }
   if (!segments.length || segments.some((part) => part === '..' || part.includes('\\'))) {
     return NextResponse.json({ message: 'Invalid API path.' }, { status: 400 });
   }
+  if (!['GET', 'HEAD'].includes(request.method) && hasUntrustedOrigin(request)) {
+    return NextResponse.json({ message: 'Cross-origin request rejected.' }, { status: 403 });
+  }
 
   const target = new URL(\`\${API_ORIGIN}/api/\${segments.map(encodeURIComponent).join('/')}\`);
   request.nextUrl.searchParams.forEach((value, key) => target.searchParams.append(key, value));
@@ -16,7 +20,6 @@ async function proxy(request: NextRequest, context: { params: { path: string[] }
   const headers = new Headers({ Accept: 'application/json' });
   const contentType = request.headers.get('content-type');
   if (contentType) headers.set('Content-Type', contentType);
-
   const token = cookies().get(COOKIE)?.value;
   if (token) headers.set('Authorization', \`Bearer \${token}\`);
 
