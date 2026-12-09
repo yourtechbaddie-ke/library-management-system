@@ -13,6 +13,22 @@ const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').
 @Injectable()
 export class GutendexService {
   private readonly baseUrl = 'https://gutendex.com/books/';
+  private readonly cache = new Map<string, { expiresAt: number; value: unknown }>();
+
+  private async getJson<T>(url: string): Promise<T> {
+    const cached = this.cache.get(url);
+    if (cached && cached.expiresAt > Date.now()) return cached.value as T;
+    const response = await fetch(url, {
+      headers: { Accept: 'application/json', 'User-Agent': 'MidnightLibraryCapstone/1.0 (+https://github.com/yourtechbaddie-ke/library-management-system)' },
+      signal: AbortSignal.timeout(12000),
+      cache: 'no-store',
+    });
+    if (!response.ok) throw new Error('Gutendex returned HTTP ' + response.status);
+    const value = await response.json() as T;
+    // Cache live upstream responses for 15 minutes; this is a runtime cache, not seeded catalogue data.
+    this.cache.set(url, { expiresAt: Date.now() + 15 * 60 * 1000, value });
+    return value;
+  }
 
   private mapBook(book: GutendexBook) {
     const authors = book.authors ?? [];
@@ -55,18 +71,13 @@ export class GutendexService {
     url.searchParams.set('page', String(Math.max(1, page)));
     url.searchParams.set('copyright', 'false');
     try {
-      const response = await fetch(url, {
-        headers: { Accept: 'application/json', 'User-Agent': 'MidnightLibraryCapstone/1.0 (+https://github.com/yourtechbaddie-ke/library-management-system)' },
-        signal: AbortSignal.timeout(12000),
-        cache: 'no-store',
-      });
-      if (!response.ok) throw new Error('Gutendex returned HTTP ' + response.status);
-      const payload = await response.json() as GutendexPage;
+      const payload = await this.getJson<GutendexPage>(url.toString());
       const results = (payload.results ?? []).map((book) => this.mapBook(book))
         .filter((book) => book.publicDomainCandidate);
+      const total = payload.count;
       return {
         data: results,
-        meta: { total: payload.count, page, limit: 32, totalPages: Math.ceil(payload.count / 32), source: 'Project Gutenberg via Gutendex' },
+        meta: { total, page, limit: 32, totalPages: Math.ceil(total / 32), source: 'Project Gutenberg via Gutendex' },
       };
     } catch {
       throw new ServiceUnavailableException('The live public-domain book catalogue is temporarily unavailable. Please try again shortly.');
@@ -77,13 +88,7 @@ export class GutendexService {
     const match = /^gutenberg-(\d+)$/.exec(id);
     if (!match) return null;
     try {
-      const response = await fetch(this.baseUrl + match[1] + '/', {
-        headers: { Accept: 'application/json', 'User-Agent': 'MidnightLibraryCapstone/1.0 (+https://github.com/yourtechbaddie-ke/library-management-system)' },
-        signal: AbortSignal.timeout(12000),
-        cache: 'no-store',
-      });
-      if (!response.ok) return null;
-      const book = this.mapBook(await response.json() as GutendexBook);
+      const book = this.mapBook(await this.getJson<GutendexBook>(this.baseUrl + match[1] + '/'));
       return book.publicDomainCandidate ? book : null;
     } catch {
       throw new ServiceUnavailableException('The live book record is temporarily unavailable.');
