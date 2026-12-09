@@ -12,6 +12,10 @@ on:
       - "api/**"
       - ".github/workflows/week5-submission.yml"
 
+concurrency:
+  group: week5-snapshot-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify-week5:
     runs-on: ubuntu-latest
