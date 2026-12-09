@@ -56,6 +56,7 @@ export function BookCard({ book }: { book: Book }) {
         <span className="eyebrow">
           {book.genre?.name || 'Published work'}
           {book.publishedYear ? ` · ${book.publishedYear}` : ''}
+          {book.source?.includes('screened 50-book shelf') ? ' · GUTENBERG 50' : ''}
         </span>
         <h3>
           <Link href={href}>{book.title}</Link>

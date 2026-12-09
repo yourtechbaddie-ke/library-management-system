@@ -28,11 +28,13 @@ export function CatalogExplorer({
   genres,
   initialMeta,
   error: initialError,
+  gutenbergError,
 }: {
   books: Book[];
   genres: Genre[];
   initialMeta?: BookList['meta'];
   error?: string;
+  gutenbergError?: string;
 }) {
   const { user } = useAuth();
   const [query, setQuery] = useState('');
@@ -180,8 +182,9 @@ export function CatalogExplorer({
             <br />a world.
           </h1>
           <p>
-            Browse copyright-free classics and read complete chapters pulled live from public-domain
-            archives alongside librarian-curated holdings.
+            Explore a 50-title Project Gutenberg shelf screened for English full text, a clear
+            non-copyrighted catalogue flag, and author death-year records, alongside the wider
+            archive and librarian-curated holdings.
           </p>
         </div>
         <aside className="hero-note">
@@ -213,7 +216,7 @@ export function CatalogExplorer({
         <div className="ai-studio-feature-copy">
           <span className="eyebrow">FROM THE LIBRARIAN'S DESK · A THOUGHT FOR TODAY</span>
           <h2>Lose yourself between the pages.</h2>
-          <p>Somewhere in this collection is a book you did not know you needed. Let curiosity lead the way through public-domain archives and the library shelves.</p>
+          <p>Start with 50 carefully screened Project Gutenberg classics, then wander through the wider open-library catalogue. Each featured title links to its source edition and available full text.</p>
           <div className="ai-studio-feature-actions">
             <a className="ai-studio-feature-link" href="#catalogue">Explore the collection ↗</a>
             {user?.role === 'LIBRARIAN' ? <Link className="button button-gold button-sm" href="/admin">Add a title</Link> : null}
@@ -226,6 +229,13 @@ export function CatalogExplorer({
           <span className="ai-studio-book ai-studio-book-three" />
         </div>
       </section>
+
+      {gutenbergError ? (
+        <p className="error-state" role="status">
+          The featured 50-book Project Gutenberg shelf could not be refreshed: {gutenbergError}
+          The wider catalogue remains available below.
+        </p>
+      ) : null}
 
       <section id="catalogue">
         <div className="catalogue-toolbar">
