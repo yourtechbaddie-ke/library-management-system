@@ -9,6 +9,7 @@ type BookList = { data: Book[]; meta?: { total: number; page: number; limit: num
 export default async function HomePage() {
   let books: Book[] = [];
   let genres: Genre[] = [];
+  let initialMeta: BookList['meta'];
   let error = '';
 
   try {
@@ -17,10 +18,11 @@ export default async function HomePage() {
       apiServerRequest<Genre[]>('/api/genres'),
     ]);
     books = Array.isArray(bookResult.data) ? bookResult.data : [];
+    initialMeta = bookResult.meta;
     genres = Array.isArray(genreResult) ? genreResult : [];
   } catch (cause) {
     error = cause instanceof Error ? cause.message : 'The library API could not be reached.';
   }
 
-  return <CatalogExplorer books={books} genres={genres} initialMeta={undefined} error={error || undefined} />;
+  return <CatalogExplorer books={books} genres={genres} initialMeta={initialMeta} error={error || undefined} />;
 }
