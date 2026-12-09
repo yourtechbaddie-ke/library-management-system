@@ -8,6 +8,8 @@ type GutendexBook = {
 };
 type GutendexPage = { count: number; next: string | null; previous: string | null; results: GutendexBook[] };
 
+const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
 @Injectable()
 export class GutendexService {
   private readonly baseUrl = 'https://gutendex.com/books/';
@@ -21,27 +23,31 @@ export class GutendexService {
     const formats = book.formats ?? {};
     const textUrl = formats['text/html; charset=utf-8'] || formats['text/html'] ||
       formats['text/plain; charset=utf-8'] || formats['text/plain'] || null;
+    const subjects = book.subjects ?? [];
+    const genre = subjects[0] || 'Public-domain classics';
     return {
       id: 'gutenberg-' + book.id,
-      source: 'Project Gutenberg',
+      source: 'Project Gutenberg via Gutendex',
       sourceId: book.id,
       title: book.title,
       author: authors.map((author) => author.name).join(', ') || 'Unknown author',
       authors,
-      subjects: book.subjects ?? [],
+      subjects,
+      genreId: slug(genre),
+      genre: { id: slug(genre), name: genre, source: 'Project Gutenberg' },
       languages: book.languages ?? [],
       downloadCount: book.download_count ?? 0,
-      coverUrl: formats['image/jpeg'] || null,
-      fullTextUrl: textUrl,
+      coverUrl: null,
+      fullTextUrl: conservativePublicDomainCandidate ? textUrl : null,
       ebookUrl: 'https://www.gutenberg.org/ebooks/' + book.id,
-      rightsStatus: conservativePublicDomainCandidate
-        ? 'PUBLIC_DOMAIN_CANDIDATE_KENYA'
-        : 'RIGHTS_REQUIRE_REVIEW',
+      rightsStatus: conservativePublicDomainCandidate ? 'PUBLIC_DOMAIN_CANDIDATE' : 'RIGHTS_REQUIRE_REVIEW',
       publicDomainCandidate: conservativePublicDomainCandidate,
       digitalAccess: true,
       copies: 1,
+      availableCopies: 1,
       publishedYear: null,
-      description: (book.subjects ?? []).slice(0, 5).join(' • '),
+      isbn: null,
+      description: subjects.slice(0, 5).join(' • '),
     };
   }
 
@@ -51,7 +57,6 @@ export class GutendexService {
     if (topic) url.searchParams.set('topic', topic);
     url.searchParams.set('page', String(Math.max(1, page)));
     url.searchParams.set('copyright', 'false');
-
     try {
       const response = await fetch(url, {
         headers: { Accept: 'application/json', 'User-Agent': 'MidnightLibraryCapstone/1.0 (+https://github.com/yourtechbaddie-ke/library-management-system)' },
