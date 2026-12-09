@@ -14,7 +14,7 @@
 - [Deployment and verification](DEPLOYMENT.md)
 - [Individual contribution record](CONTRIBUTIONS.md)
 - [5–7 minute demo script](DEMO_SCRIPT.md)
-- [Testing strategy and coverage map](TESTING.md)
+- [Testing strategy and coverage map](TESTING.md)\n- [Assignment requirements traceability](REQUIREMENTS_TRACEABILITY.md)
 - [Root project README](../../../README.md)
 
 ## Implementation source
