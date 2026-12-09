@@ -60,7 +60,7 @@ The root Next.js App Router application is the only official frontend. The Vite 
 - `DEPLOYMENT.md` — Firebase, API and Vercel configuration and release checklist.
 - `CONTRIBUTIONS.md` — individual contribution record.
 - `DEMO_SCRIPT.md` — 5–7 minute walkthrough.
-- `TESTING.md` — test strategy and coverage map.
+- `TESTING.md` — test strategy and coverage map.\n- `REQUIREMENTS_TRACEABILITY.md` — assignment rubric and deliverables mapped to implementation.
 
 ## API routes
 
