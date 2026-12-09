@@ -7,13 +7,13 @@ describe('Library API (Firestore emulator)', () => {
   let app: INestApplication;
   let baseUrl: string;
   let spaceId: string;
+  let patronToken = '';
 
   beforeAll(async () => {
     process.env.FIREBASE_PROJECT_ID = 'demo-library';
-    const module = await NestFactory.create(AppModule, { logger: false });
-    module.setGlobalPrefix('api');
-    module.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
-    app = module;
+    app = await NestFactory.create(AppModule, { logger: false });
+    app.setGlobalPrefix('api');
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
     const firebase = app.get(FirebaseService);
     spaceId = 'e2e-study-room';
     await firebase.db.collection('spaces').doc(spaceId).set({
@@ -25,8 +25,10 @@ describe('Library API (Firestore emulator)', () => {
 
   afterAll(async () => {
     if (app) {
-      await app.get(FirebaseService).db.collection('spaces').doc(spaceId).delete().catch(() => undefined);
-      await app.get(FirebaseService).db.recursiveDelete(app.get(FirebaseService).db.collection('users')).catch(() => undefined);
+      const db = app.get(FirebaseService).db;
+      for (const name of ['spaces', 'users', 'bookings', 'borrowRequests', 'reviews', 'books', 'genres']) {
+        await db.recursiveDelete(db.collection(name)).catch(() => undefined);
+      }
       await app.close();
     }
   });
@@ -50,11 +52,35 @@ describe('Library API (Firestore emulator)', () => {
     });
     expect(login.status).toBe(200);
     const payload = await login.json() as { access_token: string };
-    expect(payload.access_token).toBeTruthy();
+    patronToken = payload.access_token;
+    expect(patronToken).toBeTruthy();
   });
 
-  it('rejects access to librarian-only requests for an unauthenticated user', async () => {
+  it('rejects unauthenticated access to librarian-only operations', async () => {
     const response = await fetch(baseUrl + '/api/borrow-requests');
     expect(response.status).toBe(401);
+  });
+
+  it('rejects a patron token on librarian-only operations', async () => {
+    const response = await fetch(baseUrl + '/api/borrow-requests', {
+      headers: { Authorization: 'Bearer ' + patronToken },
+    });
+    expect(response.status).toBe(403);
+  });
+
+  it('rejects overlapping study-space bookings', async () => {
+    const first = await fetch(baseUrl + '/api/bookings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + patronToken },
+      body: JSON.stringify({ spaceId, startAt: '2035-05-01T10:00:00.000Z', endAt: '2035-05-01T11:00:00.000Z', purpose: 'First test booking' }),
+    });
+    expect(first.status).toBe(201);
+
+    const overlap = await fetch(baseUrl + '/api/bookings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + patronToken },
+      body: JSON.stringify({ spaceId, startAt: '2035-05-01T10:30:00.000Z', endAt: '2035-05-01T11:30:00.000Z', purpose: 'Overlapping test booking' }),
+    });
+    expect(overlap.status).toBe(409);
   });
 });
