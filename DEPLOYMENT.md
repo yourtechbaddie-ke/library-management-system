@@ -23,6 +23,13 @@ Configure the following on the NestJS API host:
 - JWT_SECRET: long, random secret of at least 32 characters.
 - WEB_ORIGIN: exact approved production website origin; add local development origin only where required.
 - PORT: supplied by the hosting provider or defaulted by the API.
+- INITIAL_LIBRARIAN_EMAIL: optional email to promote an existing member account to librarian.
+- INITIAL_LIBRARIAN_PASSWORD: required only if the selected account is new or has no password hash.
+- INITIAL_LIBRARIAN_NAME: optional display name when the bootstrap creates a new account.
+
+### Initial librarian account
+
+The sample librarian@example.com record is seeded without a password and cannot be used to sign in. Register the real librarian account through the website first, then set INITIAL_LIBRARIAN_EMAIL to that account's email on the Render API service and redeploy. The seed promotes the account while preserving its existing password hash. If the account does not exist yet, set both INITIAL_LIBRARIAN_EMAIL and INITIAL_LIBRARIAN_PASSWORD so the seed can create it with a bcrypt password hash. Remove INITIAL_LIBRARIAN_PASSWORD from the service environment after the initial setup. Never commit or share the password.
 
 Do not commit actual environment files or credentials. Do not paste secrets into source control or chat.
 
