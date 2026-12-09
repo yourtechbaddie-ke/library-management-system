@@ -12,7 +12,7 @@ The only official capstone frontend is the Next.js App Router application in the
 
 | Layer | Technology |
 |---|---|
-| Frontend | Next.js App Router, React, TypeScript |
+| Frontend | Next.js 16.5.0 App Router, React 19.2.6, TypeScript 5.6 |
 | Browser session | Same-origin Next.js route handlers and HTTP-only cookie |
 | Backend | NestJS REST API |
 | Database | PostgreSQL |
