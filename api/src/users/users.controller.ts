@@ -1,17 +1,17 @@
-import { Controller, Get, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { PrismaService } from '../prisma/prisma.service';
+import { FirebaseService } from '../firebase/firebase.service';
 
 @Controller('users')
 export class UsersController {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly firebase: FirebaseService) {}
 
   @Get('profile')
   @UseGuards(JwtAuthGuard)
-  profile(@Req() req: { user: { id: number } }) {
-    return this.prisma.user.findUnique({
-      where: { id: req.user.id },
-      select: { id: true, name: true, email: true, role: true, createdAt: true },
-    });
+  async profile(@Req() req: { user: { id: string } }) {
+    const doc = await this.firebase.db.collection('users').doc(req.user.id).get();
+    if (!doc.exists) throw new NotFoundException('Member account not found');
+    const user = doc.data()!;
+    return { id: doc.id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt };
   }
 }
