@@ -17,8 +17,13 @@ export class BorrowRequestsService {
 
   async create(userId: string, dto: CreateBorrowRequestDto) {
     if (!userId) throw new BadRequestException('Authenticated user is invalid');
-    const books = await Promise.all(dto.bookIds.map((id) => this.catalog.findById(id)));
-    if (books.some((book) => !book)) throw new NotFoundException('One or more selected public-domain books could not be found');
+    const books = await Promise.all(dto.bookIds.map(async (id) => {
+      const live = await this.catalog.findById(id).catch(() => null);
+      if (live) return live;
+      const local = await this.firebase.db.collection('books').doc(id).get();
+      return local.exists ? { id: local.id, ...local.data(), publicDomainCandidate: false } : null;
+    }));
+    if (books.some((book) => !book)) throw new NotFoundException('One or more selected books could not be found in the live or librarian-managed catalogue');
 
     const db = this.firebase.db;
     const requests = db.collection('borrowRequests');
