@@ -1,11 +1,7 @@
 import { Module } from '@nestjs/common';
-import { PrismaModule } from '../prisma/prisma.module';
+import { CatalogModule } from '../catalog/catalog.module';
 import { BooksController } from './books.controller';
 import { BooksService } from './books.service';
 
-@Module({
-  imports: [PrismaModule],
-  controllers: [BooksController],
-  providers: [BooksService],
-})
+@Module({ imports: [CatalogModule], controllers: [BooksController], providers: [BooksService] })
 export class BooksModule {}
