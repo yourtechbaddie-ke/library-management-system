@@ -14,14 +14,14 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
     return NextResponse.json({ message: 'Cross-origin request rejected.' }, { status: 403 });
   }
 
-  const target = new URL(\`\${API_ORIGIN}/api/\${segments.map(encodeURIComponent).join('/')}\`);
+  const target = new URL(`${API_ORIGIN}/api/${segments.map(encodeURIComponent).join('/')}`);
   request.nextUrl.searchParams.forEach((value, key) => target.searchParams.append(key, value));
 
   const headers = new Headers({ Accept: 'application/json' });
   const contentType = request.headers.get('content-type');
   if (contentType) headers.set('Content-Type', contentType);
   const token = (await cookies()).get(COOKIE)?.value;
-  if (token) headers.set('Authorization', \`Bearer \${token}\`);
+  if (token) headers.set('Authorization', `Bearer ${token}`);
 
   const hasBody = !['GET', 'HEAD'].includes(request.method);
   try {
