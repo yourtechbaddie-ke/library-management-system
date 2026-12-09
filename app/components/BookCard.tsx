@@ -35,7 +35,7 @@ export function BookCard({ book }: { book: Book }) {
           ) : (
             <>
               <span className="cover-kicker">
-                {book.publicDomainCandidate ? 'PUBLIC-DOMAIN EDITION' : 'LIBRARY COLLECTION'}
+                {book.publicDomainCandidate ? 'PUBLIC-DOMAIN CANDIDATE' : 'LIBRARY COLLECTION'}
               </span>
               <strong>{book.title}</strong>
               <span className="cover-author">{book.author}</span>
