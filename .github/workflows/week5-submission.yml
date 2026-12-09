@@ -46,6 +46,18 @@ jobs:
           test -f assignments/week-5/api/src/bookings/bookings.service.ts
           test -f assignments/week-5/api/src/bookings/bookings.service.spec.ts
           test -f assignments/week-5/api/src/bookings/dto/create-booking.dto.ts
+          diff -u api/prisma/schema.prisma assignments/week-5/api/prisma/schema.prisma
+          diff -u api/prisma/migrations/20261205140000_week5_borrow_tracking_space_booking/migration.sql assignments/week-5/api/prisma/migrations/20261205140000_week5_borrow_tracking_space_booking/migration.sql
+          diff -u api/src/borrow-requests/borrow-requests.controller.ts assignments/week-5/api/src/borrow-requests/borrow-requests.controller.ts
+          diff -u api/src/borrow-requests/borrow-requests.service.ts assignments/week-5/api/src/borrow-requests/borrow-requests.service.ts
+          diff -u api/src/borrow-requests/dto/create-borrow-request.dto.ts assignments/week-5/api/src/borrow-requests/dto/create-borrow-request.dto.ts
+          diff -u api/src/borrow-requests/dto/update-borrow-request.dto.ts assignments/week-5/api/src/borrow-requests/dto/update-borrow-request.dto.ts
+          diff -u api/src/borrow-requests/fine-calculator.ts assignments/week-5/api/src/borrow-requests/fine-calculator.ts
+          diff -u api/src/borrow-requests/fine-calculator.spec.ts assignments/week-5/api/src/borrow-requests/fine-calculator.spec.ts
+          diff -u api/src/bookings/bookings.controller.ts assignments/week-5/api/src/bookings/bookings.controller.ts
+          diff -u api/src/bookings/bookings.service.ts assignments/week-5/api/src/bookings/bookings.service.ts
+          diff -u api/src/bookings/bookings.service.spec.ts assignments/week-5/api/src/bookings/bookings.service.spec.ts
+          diff -u api/src/bookings/dto/create-booking.dto.ts assignments/week-5/api/src/bookings/dto/create-booking.dto.ts
       - name: Validate Prisma schema
         run: npx prisma validate
       - name: Generate Prisma Client
