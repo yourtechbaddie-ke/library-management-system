@@ -9,8 +9,8 @@ export async function GET() {
   if (!token) return NextResponse.json({ user: null }, { status: 200 });
 
   try {
-    const upstream = await fetch(\`\${API_ORIGIN}/api/users/profile\`, {
-      headers: { Authorization: \`Bearer \${token}\`, Accept: 'application/json' },
+    const upstream = await fetch(`${API_ORIGIN}/api/users/profile`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
       cache: 'no-store',
     });
     const data = await upstream.json().catch(() => null);
