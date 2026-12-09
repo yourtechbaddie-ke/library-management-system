@@ -24,17 +24,13 @@ export class BookingsService {
     await this.firebase.db.runTransaction(async (tx) => {
       const space = await tx.get(spaceRef);
       if (!space.exists || !space.data()?.isActive) throw new NotFoundException('Space not found or inactive');
-      const query = bookings
-        .where('spaceId', '==', dto.spaceId)
+      const query = bookings.where('spaceId', '==', dto.spaceId)
         .where('status', 'in', [BookingStatus.PENDING, BookingStatus.CONFIRMED])
-        .where('startAt', '<', endAt.toISOString())
-        .where('endAt', '>', startAt.toISOString());
+        .where('startAt', '<', endAt.toISOString()).where('endAt', '>', startAt.toISOString());
       const conflicts = await tx.get(query);
-      const overlap = conflicts.docs.some((doc) => {
-        const existing = doc.data();
-        return intervalsOverlap(startAt.toISOString(), endAt.toISOString(), existing.startAt, existing.endAt);
-      });
-      if (overlap) throw new ConflictException('The requested space is already booked for this time');
+      if (conflicts.docs.some((doc) => intervalsOverlap(startAt.toISOString(), endAt.toISOString(), doc.data().startAt, doc.data().endAt))) {
+        throw new ConflictException('The requested space is already booked for this time');
+      }
       tx.create(bookingRef, {
         userId, spaceId: dto.spaceId, startAt: startAt.toISOString(), endAt: endAt.toISOString(),
         purpose: dto.purpose ?? null, status: BookingStatus.CONFIRMED, createdAt: new Date().toISOString(),
@@ -46,6 +42,17 @@ export class BookingsService {
 
   async findAll() {
     const result = await this.firebase.db.collection('bookings').orderBy('startAt', 'asc').get();
-    return result.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    return Promise.all(result.docs.map(async (doc) => {
+      const data = doc.data();
+      const [user, space] = await Promise.all([
+        this.firebase.db.collection('users').doc(data.userId).get(),
+        this.firebase.db.collection('spaces').doc(data.spaceId).get(),
+      ]);
+      return {
+        id: doc.id, ...data,
+        user: user.exists ? { id: user.id, name: user.data()?.name, email: user.data()?.email } : null,
+        space: space.exists ? { id: space.id, ...space.data() } : null,
+      };
+    }));
   }
 }
