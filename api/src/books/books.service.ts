@@ -77,8 +77,8 @@ export class BooksService {
   async update(id: number, dto: UpdateBookDto) {
     await this.findOne(id);
     try {
-      const book = await this.prisma.book.update({ where: { id }, data: dto, include: { genre: true } });
-      return { ...book, availableCopies: book.copies };
+      await this.prisma.book.update({ where: { id }, data: dto });
+      return this.findOne(id);
     } catch (e) {
       this.handleError(e);
     }
