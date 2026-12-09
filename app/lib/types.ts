@@ -1,41 +1,27 @@
-export type Genre = {
-  id: number;
-  name: string;
-  description?: string | null;
-};
-
+export type Genre = { id: string; name: string; description?: string | null; source?: string };
 export type Book = {
-  id: number;
+  id: string;
   title: string;
   author: string;
-  isbn: string;
-  publishedYear: number;
-  copies: number;
+  isbn?: string | null;
+  publishedYear?: number | null;
+  copies?: number;
   availableCopies?: number;
-  genreId: number;
+  genreId?: string;
   genre?: Genre;
   description?: string | null;
   readingPreview?: string | null;
   fullTextUrl?: string | null;
+  ebookUrl?: string | null;
+  coverUrl?: string | null;
   rightsStatus?: string;
+  publicDomainCandidate?: boolean;
+  digitalAccess?: boolean;
+  subjects?: string[];
+  languages?: string[];
+  downloadCount?: number;
+  source?: string;
 };
-
-export type User = {
-  id: number;
-  name: string;
-  email: string;
-  role: 'PATRON' | 'LIBRARIAN';
-};
-
-export type Review = {
-  id: number;
-  rating: number;
-  comment?: string | null;
-  createdAt: string;
-  user: { id: number; name: string };
-};
-
-export type ReviewResponse = {
-  data: Review[];
-  summary: { averageRating: number; totalReviews: number };
-};
+export type User = { id: string; name: string; email: string; role: 'PATRON' | 'LIBRARIAN' };
+export type Review = { id: string; rating: number; comment?: string | null; createdAt: string; user: { id: string; name: string } };
+export type ReviewResponse = { data: Review[]; summary: { averageRating: number; totalReviews: number } };

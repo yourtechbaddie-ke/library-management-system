@@ -9,59 +9,34 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: capstone-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   api:
-    name: API validation and build
+    name: API build and Firestore tests
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: library
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d library"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     defaults:
       run:
         working-directory: api
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/library
-      JWT_SECRET: ci-only-secret-that-is-not-used-outside-tests
+      FIREBASE_PROJECT_ID: demo-library
+      FIRESTORE_EMULATOR_HOST: 127.0.0.1:8080
+      JWT_SECRET: ci-only-not-for-production
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm install
-      - run: npx prisma validate
-      - run: npx prisma migrate deploy
-      - run: npx prisma generate
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
       - run: npm test
-      - run: npm run test:e2e
-
-  client:
-    name: Catalog client build
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: client
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npm install
-      - run: npm run build
+      - run: npx firebase emulators:exec --project demo-library --only firestore "npm run test:e2e"
 
   web:
-    name: Primary Next.js frontend build
+    name: Official Next.js frontend build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -69,4 +44,5 @@ jobs:
         with:
           node-version: 24
       - run: npm install
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run build

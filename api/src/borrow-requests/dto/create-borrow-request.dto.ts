@@ -1,6 +1,6 @@
-import { ArrayNotEmpty, ArrayUnique, IsArray, IsInt, Min } from 'class-validator';
+import { ArrayNotEmpty, ArrayUnique, IsArray, IsString, Matches } from 'class-validator';
 export class CreateBorrowRequestDto {
   @IsArray() @ArrayNotEmpty() @ArrayUnique()
-  @IsInt({ each: true }) @Min(1, { each: true })
-  bookIds: number[];
+  @IsString({ each: true }) @Matches(/^(?:gutenberg-\d+|[A-Za-z0-9_-]{8,})$/, { each: true })
+  bookIds: string[];
 }

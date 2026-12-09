@@ -1,3 +1,0 @@
--- Duplicate initial migration retained for Prisma history recovery.
--- The schema was already created by 20261112000000_init.
--- This migration intentionally performs no DDL.

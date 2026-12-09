@@ -1,19 +1,20 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { FirebaseService } from '../firebase/firebase.service';
 import { CreateSpaceDto } from './dto/create-space.dto';
 
 @Injectable()
 export class SpacesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly firebase: FirebaseService) {}
 
-  findAll() {
-    return this.prisma.space.findMany({
-      where: { isActive: true },
-      orderBy: { name: 'asc' },
-    });
+  async findAll() {
+    const result = await this.firebase.db.collection('spaces').where('isActive', '==', true).orderBy('name').get();
+    return result.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
   }
 
-  create(dto: CreateSpaceDto) {
-    return this.prisma.space.create({ data: dto });
+  async create(dto: CreateSpaceDto) {
+    const ref = this.firebase.db.collection('spaces').doc();
+    const data = { ...dto, isActive: true, createdAt: new Date().toISOString() };
+    await ref.create(data);
+    return { id: ref.id, ...data };
   }
 }

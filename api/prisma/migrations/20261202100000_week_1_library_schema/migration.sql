@@ -1,6 +1,0 @@
--- Week 1 schema checkpoint.
--- The complete User, Genre, Book, and Review schema was already created by
--- 20261112000000_init. User.passwordHash was added incrementally by
--- 20261115000000_add_user_password_hash.
--- There is no remaining schema delta for this checkpoint, so this migration
--- intentionally performs no DDL. This avoids recreating existing objects.

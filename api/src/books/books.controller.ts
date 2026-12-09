@@ -1,8 +1,5 @@
-import {
-  Body, Controller, DefaultValuePipe, Delete, Get, Param, ParseIntPipe,
-  Patch, Post, Query, UseGuards,
-} from '@nestjs/common';
-import { Role } from '@prisma/client';
+import { Body, Controller, DefaultValuePipe, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Role } from '../common/domain';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -14,45 +11,30 @@ import { UpdateBookDto } from './dto/update-book.dto';
 export class BooksController {
   constructor(private readonly booksService: BooksService) {}
 
-  // GET /books?genreId=1&search=tolkien&page=1&limit=10
   @Get()
   findAll(
-    @Query('genreId', new ParseIntPipe({ optional: true })) genreId?: number,
+    @Query('genreId') genreId?: string,
     @Query('search') search?: string,
-    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page = 1,
-    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit = 10,
+    @Query('page', new DefaultValuePipe(1)) page = 1,
+    @Query('limit', new DefaultValuePipe(32)) limit = 32,
   ) {
-    return this.booksService.findAll({
-      genreId,
-      search: search?.trim() || undefined,
-      page: Math.max(page, 1),
-      limit: Math.min(Math.max(limit, 1), 100),
-    });
+    const safePage = Math.max(1, Number(page) || 1);
+    const safeLimit = Math.min(32, Math.max(1, Number(limit) || 32));
+    return this.booksService.findAll({ genreId, search: search?.trim() || undefined, page: safePage, limit: safeLimit });
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.booksService.findOne(id);
-  }
+  findOne(@Param('id') id: string) { return this.booksService.findOne(id); }
 
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.LIBRARIAN)
-  create(@Body() dto: CreateBookDto) {
-    return this.booksService.create(dto);
-  }
+  @UseGuards(JwtAuthGuard, RolesGuard) @Roles(Role.LIBRARIAN)
+  create(@Body() dto: CreateBookDto) { return this.booksService.create(dto); }
 
   @Patch(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.LIBRARIAN)
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateBookDto) {
-    return this.booksService.update(id, dto);
-  }
+  @UseGuards(JwtAuthGuard, RolesGuard) @Roles(Role.LIBRARIAN)
+  update(@Param('id') id: string, @Body() dto: UpdateBookDto) { return this.booksService.update(id, dto); }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.LIBRARIAN)
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.booksService.remove(id);
-  }
+  @UseGuards(JwtAuthGuard, RolesGuard) @Roles(Role.LIBRARIAN)
+  remove(@Param('id') id: string) { return this.booksService.remove(id); }
 }

@@ -1,162 +1,168 @@
 # Midnight Library — Library Management System
 
-A full-stack library management application built around a single official Next.js and React frontend, a NestJS REST API, Prisma and PostgreSQL.
+A full-stack library application with one official **Next.js + React** frontend, a **NestJS** REST API, **Firebase Cloud Firestore**, and a live public-domain book catalogue.
 
 ## Official application
 
-**Official frontend:** https://library-management-system-web-two.vercel.app
+**Official frontend target:** https://library-management-system-web-two.vercel.app
 
-The only official capstone frontend is the Next.js App Router application in the repository root under app/. The Vite application in client/ is retained as historical Week 3/4/5 assignment and reference work; it is not a second production frontend.
+This is the existing Vercel production domain. The Firebase-backed capstone release is not considered live/approved until its Firebase project credentials are configured, the API is deployed, and the post-deployment checks in [DEPLOYMENT.md](DEPLOYMENT.md) pass.
+
+The root Next.js App Router application is the only official frontend. The Vite app in `client/` remains preserved for earlier weekly assignment evidence and is not a second production application.
 
 ## Technology stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | Next.js 16.5.0 App Router, React 19.2.6, TypeScript 5.6 |
-| Browser session | Same-origin Next.js route handlers and HTTP-only cookie |
-| Backend | NestJS REST API |
-| Database | PostgreSQL |
-| ORM and migrations | Prisma |
-| Authentication | JWT with API-side role guards |
+| Frontend | Next.js 16, React 19, TypeScript |
+| API | NestJS REST API |
+| Database | Firebase Cloud Firestore |
+| Server-side database access | Firebase Admin SDK |
+| Authentication | JWT + bcrypt; HTTP-only session cookie |
+| Live catalogue | Gutendex API over Project Gutenberg metadata |
+| Testing | Jest unit tests + Firestore Emulator e2e tests |
 | Frontend hosting | Vercel |
-| API hosting | Render |
+| API hosting | Render or another Node.js host |
 
-The backend remains a modular monolith. The browser communicates with same-origin Next.js API routes, which forward approved requests to the NestJS API. Database credentials and JWT signing secrets are never exposed to browser code.
-
-## Application capabilities
+## Features
 
 ### Patron experience
-
-- Browse the live catalogue and filter by genre.
-- Search titles, authors and ISBNs.
-- Open individual book details.
-- Register as a patron and sign in.
-- Save books to a browser-persisted reading list.
-- Submit borrow requests and view personal request history.
-- Browse study spaces and reserve time slots.
-- Submit one-to-five-star book reviews and update an existing review.
+- Search and browse real published books from the live Project Gutenberg catalogue.
+- Filter live titles by subject and language.
+- Open book details and follow links to the official ebook landing page.
+- Register and sign in securely.
+- Save titles to a personal reading list.
+- Submit book access requests and view personal request history.
+- Browse active study spaces and reserve a time slot.
+- Submit one-to-five-star reviews and optional comments.
 
 ### Librarian experience
+- View live catalogue results and create librarian-managed local catalogue records.
+- Manage book request statuses.
+- View study-space bookings.
+- Create study spaces and subject labels.
+- Access the operations workspace only with a librarian account.
 
-- Manage catalogue records and genres.
-- Review and update borrow-request statuses.
-- Inspect space bookings.
-- Add study spaces.
-- Access the librarian workspace only with a librarian account.
-
-All privileged actions are protected by NestJS JWT and role guards. Frontend navigation is not the security boundary.
+### Data and copyright approach
+- No sample book catalogue is seeded into the application.
+- The catalogue is fetched live from Gutendex.
+- The app displays a conservative public-domain-candidate label only when the upstream metadata reports `copyright=false` and all named authors have known death years no later than 1975.
+- This screening does not guarantee rights in every jurisdiction or for every translation/edition. The app links to the source landing page and does not rehost or redistribute ebook files or cover art.
 
 ## Repository structure
 
-- app/ — **official Next.js capstone frontend**.
-- api/ — NestJS REST API, authentication, Prisma schema, migrations, seed and tests.
-- client/ — standalone React/Vite implementation retained for earlier weekly assignment evidence.
-- web/ — standalone HTML catalogue preview retained as earlier work.
-- docs/ — API request collection.
-- assignments/ — weekly PLP assignment deliverables and implementation evidence.
-- SYSTEM_DESIGN.md — architecture, workflows, data model and security decisions.
-- DEPLOYMENT.md — environment configuration and release/smoke-test procedure.
-- CONTRIBUTIONS.md — individual contribution record.
-
-## System design
-
-Read [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) for the architecture diagram, data model, authentication flow, borrow and booking workflows, security model, deployment topology and protected repository boundaries.
+- `app/` — official Next.js capstone frontend.
+- `api/` — NestJS API, Firestore integration, live catalogue provider, authentication, services and tests.
+- `client/` — preserved Vite weekly assignment implementation; not deployed as a second official frontend.
+- `assignments/week-1/` through `assignments/week-5/` — protected earlier assignment evidence.
+- `assignments/week-6/capstone-submission/` — Week 6 capstone submission documents and evidence.
+- `SYSTEM_DESIGN.md` — system architecture, data model, security and workflows.
+- `BOOK_RIGHTS.md` — real published book examples and rights-screening notes.
+- `DEPLOYMENT.md` — Firebase, API and Vercel configuration and release checklist.
+- `CONTRIBUTIONS.md` — individual contribution record.
+- `DEMO_SCRIPT.md` — 5–7 minute walkthrough.
+- `TESTING.md` — test strategy and coverage map.
+- `REQUIREMENTS_TRACEABILITY.md` — assignment rubric and deliverables mapped to implementation.
 
 ## API routes
 
-The NestJS API applies the global /api prefix. Important routes include:
+The API uses the global `/api` prefix.
 
 | Route | Access | Purpose |
 |---|---|---|
-| GET /api/health | Public | API and database health |
-| GET /api/books | Public | Paginated catalogue |
-| GET /api/books/:id | Public | Book details |
-| GET /api/genres | Public | Genre catalogue |
-| POST /api/auth/register | Public | Create a patron account |
-| POST /api/auth/login | Public | Issue a JWT |
+| GET /api/health | Public | Firestore health check |
+| GET /api/books | Public | Live published-book search |
+| GET /api/books/:id | Public | Live book details or librarian-managed record |
+| GET /api/genres | Public | Live subjects plus local labels |
+| POST /api/auth/register | Public | Create patron; first account can be one-time configured librarian |
+| POST /api/auth/login | Public | Verify password and issue JWT |
 | GET /api/users/profile | Authenticated | Current member profile |
-| POST /api/borrow-requests | Patron | Submit borrow request |
-| GET /api/reader/borrow-requests | Patron | Own borrow history |
+| POST /api/borrow-requests | Patron | Request book access |
+| GET /api/reader/borrow-requests | Patron | Own request history |
 | GET /api/reader/bookings | Patron | Own booking history |
 | GET /api/spaces | Public | Active study spaces |
-| POST /api/bookings | Authenticated | Reserve a space |
+| POST /api/bookings | Authenticated | Reserve a study space |
 | GET /api/reviews/book/:bookId | Public | Reviews and rating summary |
-| POST /api/reviews/book/:bookId | Authenticated | Create or update own review |
-| GET /api/borrow-requests | Librarian | All borrow requests |
+| POST /api/reviews/book/:bookId | Authenticated | Create/update own review |
+| GET /api/borrow-requests | Librarian | All member requests |
 | PATCH /api/borrow-requests/:id | Librarian | Update request status |
-| GET /api/bookings | Librarian | All space bookings |
-| POST /api/books | Librarian | Add catalogue record |
-| PATCH /api/books/:id | Librarian | Update catalogue record |
-| DELETE /api/books/:id | Librarian | Remove catalogue record |
+| GET /api/bookings | Librarian | All bookings |
+| POST /api/books | Librarian | Add local catalogue record |
 | POST /api/spaces | Librarian | Create study space |
 
 ## Local development
 
-### 1. Configure the API
+### 1. Start the Firestore emulator
 
-Create api/.env from api/.env.example and set a private PostgreSQL connection string and JWT secret.
+From `api/`:
 
-~~~bash
-cd api
+```bash
 npm install
-npx prisma validate
-npx prisma generate
-npx prisma migrate deploy
-npm run seed
-npm run start:dev
-~~~
+npx firebase emulators:start --project demo-library --only firestore
+```
 
-The API defaults to http://localhost:3001.
+### 2. Configure and run the API
 
-### 2. Configure the Next.js frontend
+Create `api/.env` from `api/.env.example`:
 
-From the repository root, create a private .env.local file:
-
-~~~env
-NEXT_PUBLIC_API_URL=http://localhost:3001
-~~~
+```env
+FIREBASE_PROJECT_ID=demo-library
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080
+JWT_SECRET=replace-with-a-long-random-secret-at-least-32-characters
+WEB_ORIGIN=http://localhost:3000
+BORROW_FINE_RATE_PER_DAY=50
+PORT=3001
+```
 
 Then run:
 
-~~~bash
+```bash
+cd api
+npm run start:dev
+```
+
+### 3. Run the official frontend
+
+From the repository root, create `.env.local`:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3001
+```
+
+Then run:
+
+```bash
 npm install
 npm run dev
-~~~
+```
 
-Open http://localhost:3000.
+Open `http://localhost:3000`.
 
-The Next.js application reads the API origin server-side. The browser calls same-origin Next.js routes; it does not receive the JWT.
+## Tests
+
+From `api/`:
+
+```bash
+npm test
+npx firebase emulators:exec --project demo-library --only firestore "npm run test:e2e"
+```
+
+From the repository root:
+
+```bash
+npm run build
+```
+
+See [TESTING.md](TESTING.md) for coverage details.
+
+## Screenshots
+
+The final submission README must include genuine screenshots from the deployed capstone. Add them to `assignments/week-6/capstone-submission/screenshots/` after the Firebase-backed preview has been deployed and manually inspected. Do not use mock or generated screenshots as evidence of working functionality.
 
 ## Deployment
 
-- Vercel project: library-management-system-web.
-- Vercel root directory: repository root.
-- Official production domain: https://library-management-system-web-two.vercel.app.
-- API service: midnight-library-api on Render.
-- API origin: https://midnight-library-api.onrender.com.
-- Configure the frontend API origin in Vercel using NEXT_PUBLIC_API_URL or the server-only LIBRARY_API_URL.
-- Configure DATABASE_URL, JWT_SECRET and WEB_ORIGIN on the API host. Set INITIAL_LIBRARIAN_EMAIL (and, only when needed, INITIAL_LIBRARIAN_PASSWORD) to bootstrap the approved librarian account; see DEPLOYMENT.md.
-- Apply Prisma migrations with prisma migrate deploy before releasing API code.
+The existing Vercel production domain is the target official website. The Firebase-backed capstone release requires a Firebase project and a private service-account credential configured on the API host before it can be declared production-ready. Follow [DEPLOYMENT.md](DEPLOYMENT.md) in order.
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for the full release order and post-deployment smoke tests.
+## Individual completion note
 
-**Database continuity warning:** the currently linked Render free PostgreSQL instance is scheduled to expire on 1 January 2027. A durable replacement and verified data migration are required before that date. Do not assume a READY frontend deployment means the database is permanent or the API is healthy.
-
-## Weekly assignment evidence
-
-The earlier weekly assignment folders remain part of the submission and are not replaced by the capstone frontend.
-
-- [Week 1 — Schema design and migration](assignments/week-1/README.md)
-- [Week 2 — Database relationships](assignments/week-2/README.md)
-- [Week 3 — Library catalogue and search](assignments/week-3/README.md)
-- [Week 4 — Reading list, authentication and booking form](assignments/week-4/README.md)
-- [Week 5 — Borrow tracking and space booking API](assignments/week-5/README.md)
-- [Week 6 — Hooks refresher and implementation evidence](assignments/week-6/README.md)
-
-The root Next.js app is the official integrated capstone application. The Week 3 Vite client and Week 6 snapshots remain preserved as evidence of the earlier weekly work.
-
-## Quality checks
-
-The GitHub Actions workflow validates the Prisma schema, applies migrations to a disposable CI PostgreSQL service, builds the NestJS API, runs API unit tests, builds the historical Vite assignment client and builds the official Next.js frontend.
-
-A successful build does not by itself prove that the production API, database, authentication or user journeys work. Use the smoke-test checklist in DEPLOYMENT.md and record the actual results.
+The lecturer approved individual capstone completion. The contribution log therefore records one author and does not claim false multi-contributor commits or reviews.

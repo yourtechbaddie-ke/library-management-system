@@ -1,21 +1,27 @@
-# Contributions
+# Individual Contribution Record — Week 6 Capstone
 
-## Project completion model
+## Completion arrangement
 
-This capstone is being completed individually, with the lecturer's approval as confirmed by the project author.
+This capstone is completed individually with the lecturer's approval. The repository therefore records one author and does not claim multiple contributors, teammate reviews or collaboration that did not occur. The lecturer-approved individual arrangement is documented as an exception to the group-work guidance in the assignment brief.
 
-## Contribution record
+## Work areas
 
-| Area | Responsibility |
+| Area | Individual contribution |
 |---|---|
-| System design | Requirements consolidation, architecture, data model and security decisions |
-| Frontend | Next.js App Router, React components, responsive layouts and patron/librarian journeys |
-| Backend integration | NestJS REST contracts, authentication/session handling and role-aware API calls |
-| Advanced feature | Book reviews and one-to-five-star ratings |
-| Data layer | Prisma schema, PostgreSQL migrations and relational integrity |
-| Quality assurance | TypeScript checks, unit tests, CI validation and deployment smoke tests |
-| Documentation | README, system design, deployment and verification records |
+| Requirements and planning | Reviewed the capstone brief, selected the single official Next.js frontend and confirmed book reviews/star ratings as the advanced feature. |
+| System design | Defined the Next.js → NestJS → Firebase Firestore architecture, collection model, trust boundaries and deployment topology. |
+| Frontend | Integrated the official Next.js/React patron catalogue, book details, reading list, authentication views, member activity, study-space booking and librarian workspace. |
+| Backend | Implemented NestJS services and REST endpoints for accounts, live catalogue access, borrow requests, bookings, spaces, reviews and librarian operations. |
+| Database | Migrated the capstone API's persistence layer to Firebase Cloud Firestore; configured Firestore rules, indexes and emulator-based testing. |
+| Live catalogue | Integrated Gutendex metadata from Project Gutenberg; removed the seeded demonstration catalogue from the capstone runtime and added conservative public-domain screening. |
+| Security | Implemented bcrypt password hashing, JWT authentication, API-side role guards, HTTP-only sessions and server-only Firebase credentials. |
+| Testing | Added unit tests for live catalogue filtering, borrow request safeguards, review persistence, booking overlap and fine calculation; added Firestore Emulator e2e coverage. |
+| Documentation | Authored README, system design, deployment guide, test strategy, demo script and submission evidence. |
 
-## Collaboration and review
+## Git workflow
 
-The project is maintained by one author. Git branches and pull requests are used to keep changes reviewable, isolate capstone work from the protected weekly assignment folders, and provide an auditable change history. Automated CI checks are used as an additional quality gate; they do not replace manual verification of the deployed user journeys.
+A dedicated capstone branch and pull request are used to isolate changes from the earlier weekly folders. Automated CI provides repeatable build and test evidence. The Week 5 snapshot is verified independently against the base branch.
+
+## Evidence and honesty
+
+The final submission must include the actual GitHub pull request, passing CI run, deployed frontend and API URLs, real screenshots and completed manual smoke-test record. A pending Firebase project setup or an unverified deployment must be recorded as pending rather than described as complete.

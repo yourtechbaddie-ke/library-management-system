@@ -1,54 +1,55 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { FirebaseService } from '../firebase/firebase.service';
+import { GutendexService } from '../catalog/gutendex.service';
 import { CreateGenreDto } from './dto/create-genre.dto';
 import { UpdateGenreDto } from './dto/update-genre.dto';
 
+const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
 @Injectable()
 export class GenresService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly firebase: FirebaseService, private readonly catalog: GutendexService) {}
+
+  async findAll() {
+    const [live, local] = await Promise.all([
+      this.catalog.search('', 1),
+      this.firebase.db.collection('genres').orderBy('name').get(),
+    ]);
+    const subjects = new Map<string, { id: string; name: string; source: string }>();
+    for (const book of live.data) for (const subject of book.subjects) {
+      const id = subject;
+      if (id && !subjects.has(id)) subjects.set(id, { id, name: subject, source: 'Project Gutenberg' });
+    }
+    for (const doc of local.docs) subjects.set(doc.id, { id: doc.id, name: doc.data().name, source: 'Library' });
+    return Array.from(subjects.values()).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 60);
+  }
 
   async create(dto: CreateGenreDto) {
-    try {
-      return await this.prisma.genre.create({ data: dto });
-    } catch (e) {
-      this.handleError(e);
-    }
+    const id = slug(dto.name);
+    const ref = this.firebase.db.collection('genres').doc(id);
+    if ((await ref.get()).exists) throw new ConflictException('Genre already exists');
+    const data = { ...dto, createdAt: new Date().toISOString() };
+    await ref.create(data);
+    return { id, ...data };
   }
 
-  findAll() {
-    return this.prisma.genre.findMany({ orderBy: { name: 'asc' } });
+  async findOne(id: string) {
+    const doc = await this.firebase.db.collection('genres').doc(id).get();
+    if (!doc.exists) throw new NotFoundException('Genre not found');
+    return { id: doc.id, ...doc.data() };
   }
 
-  async findOne(id: number) {
-    const genre = await this.prisma.genre.findUnique({ where: { id } });
-    if (!genre) throw new NotFoundException(`Genre ${id} not found`);
-    return genre;
+  async update(id: string, dto: UpdateGenreDto) {
+    const ref = this.firebase.db.collection('genres').doc(id);
+    if (!(await ref.get()).exists) throw new NotFoundException('Genre not found');
+    await ref.update({ ...dto });
+    return { id, ...(await ref.get()).data() };
   }
 
-  async update(id: number, dto: UpdateGenreDto) {
-    await this.findOne(id);
-    try {
-      return await this.prisma.genre.update({ where: { id }, data: dto });
-    } catch (e) {
-      this.handleError(e);
-    }
-  }
-
-  async remove(id: number) {
-    await this.findOne(id);
-    try {
-      return await this.prisma.genre.delete({ where: { id } });
-    } catch (e) {
-      this.handleError(e);
-    }
-  }
-
-  private handleError(e: unknown): never {
-    if (e instanceof Prisma.PrismaClientKnownRequestError) {
-      if (e.code === 'P2002') throw new ConflictException('Genre name already exists');
-      if (e.code === 'P2003') throw new ConflictException('Genre still has books assigned');
-    }
-    throw e;
+  async remove(id: string) {
+    const ref = this.firebase.db.collection('genres').doc(id);
+    if (!(await ref.get()).exists) throw new NotFoundException('Genre not found');
+    await ref.delete();
+    return { deleted: true, id };
   }
 }
