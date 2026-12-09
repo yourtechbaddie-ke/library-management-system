@@ -1,4 +1,6 @@
-# Week 6 — React Hooks Refresher\n\n> The integrated capstone submission and its required documents are in [capstone-submission](capstone-submission/README.md). The React Hooks work below is preserved as the original Week 6 learning evidence.
+# Week 6 — React Hooks Refresher
+
+> The integrated capstone submission and its required documents are in [capstone-submission](capstone-submission/README.md). The React Hooks work below is preserved as the original Week 6 learning evidence.
 
 **Topic:** `useState`, `useContext`, and `useReducer`  
 **Application:** Midnight Library  
