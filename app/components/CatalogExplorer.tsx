@@ -28,11 +28,13 @@ export function CatalogExplorer({
   genres,
   initialMeta,
   error: initialError,
+  gutenbergError,
 }: {
   books: Book[];
   genres: Genre[];
   initialMeta?: BookList['meta'];
   error?: string;
+  gutenbergError?: string;
 }) {
   const { user } = useAuth();
   const [query, setQuery] = useState('');
@@ -227,6 +229,13 @@ export function CatalogExplorer({
           <span className="ai-studio-book ai-studio-book-three" />
         </div>
       </section>
+
+      {gutenbergError ? (
+        <p className="error-state" role="status">
+          The featured 50-book Project Gutenberg shelf could not be refreshed: {gutenbergError}
+          The wider catalogue remains available below.
+        </p>
+      ) : null}
 
       <section id="catalogue">
         <div className="catalogue-toolbar">
