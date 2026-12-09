@@ -23,7 +23,7 @@ export default function RegisterPage() {
     try {
       const result = await register({ name, email, password });
       if (result.user) {
-        router.push('/my-library');
+        router.push(result.user.role === 'LIBRARIAN' ? '/admin' : '/my-library');
         router.refresh();
       } else {
         setNotice(result.message || 'Your account was created. Please sign in.');
@@ -39,14 +39,14 @@ export default function RegisterPage() {
     <section className="form-card">
       <span className="eyebrow">BECOME A MEMBER</span>
       <h1>Find your place.</h1>
-      <p>Create a patron account to save books, request loans, reserve study spaces and review titles.</p>
+      <p>Create an account to save books, request access, reserve study spaces and review titles.</p>
       <form className="form-stack" onSubmit={submit}>
         <label>Full name<input type="text" autoComplete="name" minLength={2} maxLength={100} required value={name} onChange={(event) => setName(event.target.value)} /></label>
         <label>Email address<input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
         <label>Password<input type="password" autoComplete="new-password" minLength={8} maxLength={72} required value={password} onChange={(event) => setPassword(event.target.value)} /><span className="muted-small">Use at least 8 characters.</span></label>
         {error ? <p className="form-feedback" role="alert">{error}</p> : null}
         {notice ? <p className="form-feedback" role="status">{notice} <Link href="/login">Sign in</Link></p> : null}
-        <button className="button button-gold" type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Create patron account'}</button>
+        <button className="button button-gold" type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
       </form>
       <p style={{ marginTop: 18 }}>Already a member? <Link className="back-link" href="/login">Sign in</Link></p>
     </section>
