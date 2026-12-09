@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { API_ORIGIN } from '../../../lib/server-api';
+import { hasUntrustedOrigin } from '../../../lib/request-security';
 
 const COOKIE = 'midnight_library_session';
 
 export async function POST(request: NextRequest) {
+  if (hasUntrustedOrigin(request)) return NextResponse.json({ message: 'Cross-origin request rejected.' }, { status: 403 });
   try {
     const registration = await request.json();
     const registered = await fetch(\`\${API_ORIGIN}/api/auth/register\`, {
