@@ -11,7 +11,7 @@
 
 The old PostgreSQL/Prisma configuration is no longer used by the Week 6 capstone API. Do not run Prisma migrations or a Prisma seed command for this release.
 
-## 2. Firebase Spark plan and setup
+## 2. Frontend selection and the brief's client/ reference\n\nThe assignment handout describes deployment steps for `api/` and `client/`. The approved capstone architecture deliberately has one official frontend: the Next.js App Router application at the repository root. Therefore, the production frontend deployment steps below apply to the root application, not to a second Vite deployment. The `client/` Vite application remains preserved as earlier weekly assignment evidence and is not deployed as a parallel official site.\n\n## 3. Firebase Spark plan and setup
 
 Firebase offers a no-cost Spark plan without requiring a payment method for eligible products. Cloud Firestore's published no-cost quota includes:
 - 1 GiB stored data;
@@ -30,7 +30,7 @@ These are quotas, not unlimited service. On Spark, a product that exceeds its no
 6. Create a service account credential with the minimum Firestore access needed by the API.
 7. Keep the service-account JSON private. Never commit it to GitHub or paste it into a chat.
 
-## 3. API host environment
+## 4. API host environment
 
 Set these private environment variables on the API host:
 
@@ -54,7 +54,7 @@ Public registration creates PATRON accounts by default. The first account become
 
 Set the two initial-librarian variables privately on the API host, register that account through the website, then remove `INITIAL_LIBRARIAN_PASSWORD` from the host environment. Do not share or commit the password. Later registrations are patrons. A separate one-time script `npm run bootstrap:librarian` is also available for hosts that provide a secure command runner.
 
-## 4. Frontend environment
+## 5. Frontend environment
 
 Set the Vercel production environment variable:
 
@@ -62,7 +62,7 @@ Set the Vercel production environment variable:
 
 If a server-only `LIBRARY_API_URL` override is used, set it to the same API origin. Never put Firebase service-account credentials, JWT secrets or other private values in frontend variables.
 
-## 5. Deployment order
+## 6. Deployment order
 
 1. Create the Firebase project and Firestore database.
 2. Configure Firestore rules and indexes.
@@ -77,7 +77,7 @@ If a server-only `LIBRARY_API_URL` override is used, set it to the same API orig
 
 A Vercel READY state is not sufficient proof of a healthy API or database.
 
-## 6. Local development and CI
+## 7. Local development and CI
 
 The local API uses the Firestore Emulator. No production service-account key is needed for emulator tests.
 
@@ -89,7 +89,7 @@ npx firebase emulators:start --project demo-library --only firestore
 
 In another terminal, set `FIREBASE_PROJECT_ID=demo-library`, `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080` and a test-only `JWT_SECRET`, then run the API. CI builds the API, runs Jest unit tests, and runs end-to-end tests inside `firebase emulators:exec`.
 
-## 7. Post-deployment smoke tests
+## 8. Post-deployment smoke tests
 
 - Open the official website in a private browser session.
 - Confirm the homepage displays actual live book results from the external catalogue.
@@ -111,7 +111,7 @@ In another terminal, set `FIREBASE_PROJECT_ID=demo-library`, `FIRESTORE_EMULATOR
 
 Record each result with pass/fail and capture genuine screenshots from the deployed version.
 
-## 8. Known limitations and release gates
+## 9. Known limitations and release gates
 
 - The Spark plan is quota-limited; monitor Firestore reads, writes, storage and egress.
 - Gutendex is a community API, not an SLA-backed commercial catalogue. Handle outages without substituting sample data.
