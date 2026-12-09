@@ -8,8 +8,16 @@ import { UpdateBookDto } from './dto/update-book.dto';
 export class BooksService {
   constructor(private readonly firebase: FirebaseService, private readonly catalog: GutendexService) {}
 
-  findAll(params: { genreId?: string; search?: string; page: number; limit: number }) {
-    return this.catalog.search(params.search ?? '', params.page, params.genreId);
+  async findAll(params: { genreId?: string; search?: string; page: number; limit: number }) {
+    const live = await this.catalog.search(params.search ?? '', params.page, params.genreId);
+    const localSnapshot = await this.firebase.db.collection('books').orderBy('title').get();
+    const local = localSnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }))
+      .filter((book: any) => !params.search || [book.title, book.author, book.isbn].join(' ').toLowerCase().includes(params.search.toLowerCase()))
+      .filter((book: any) => !params.genreId || book.genreId === params.genreId);
+    return {
+      data: [...live.data, ...local].slice(0, params.limit),
+      meta: { ...live.meta, total: live.meta.total + local.length, source: 'Project Gutenberg live catalogue plus librarian-managed records' },
+    };
   }
 
   async findOne(id: string) {
@@ -22,7 +30,12 @@ export class BooksService {
 
   async create(dto: CreateBookDto) {
     const ref = this.firebase.db.collection('books').doc();
-    const data = { ...dto, createdAt: new Date().toISOString(), source: 'LIBRARIAN_CATALOGUE', digitalAccess: false };
+    const data = {
+      ...dto, isbn: dto.isbn ?? null, publishedYear: dto.publishedYear ?? null,
+      copies: dto.copies ?? 1, genreId: dto.genreId ?? null,
+      source: 'LIBRARIAN_CATALOGUE', digitalAccess: false,
+      createdAt: new Date().toISOString(),
+    };
     await ref.create(data);
     return { id: ref.id, ...data };
   }
@@ -30,7 +43,7 @@ export class BooksService {
   async update(id: string, dto: UpdateBookDto) {
     const ref = this.firebase.db.collection('books').doc(id);
     const doc = await ref.get();
-    if (!doc.exists) throw new NotFoundException('Only locally managed catalogue records can be edited');
+    if (!doc.exists) throw new NotFoundException('Only librarian-managed catalogue records can be edited');
     await ref.update({ ...dto, updatedAt: new Date().toISOString() });
     return { id, ...(await ref.get()).data() };
   }
@@ -38,7 +51,7 @@ export class BooksService {
   async remove(id: string) {
     const ref = this.firebase.db.collection('books').doc(id);
     const doc = await ref.get();
-    if (!doc.exists) throw new NotFoundException('Only locally managed catalogue records can be removed');
+    if (!doc.exists) throw new NotFoundException('Only librarian-managed catalogue records can be removed');
     await ref.delete();
     return { deleted: true, id };
   }
