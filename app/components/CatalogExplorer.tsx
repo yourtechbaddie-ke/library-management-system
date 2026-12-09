@@ -1,10 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../lib/api-client';
 import { listInventoryBooks } from '../lib/firestore-data';
 import type { Book, Genre } from '../lib/types';
 import { BookCard } from './BookCard';
+import { useAuth } from './AuthProvider';
 
 type BookList = {
   data: Book[];
@@ -32,6 +34,7 @@ export function CatalogExplorer({
   initialMeta?: BookList['meta'];
   error?: string;
 }) {
+  const { user } = useAuth();
   const [query, setQuery] = useState('');
   const [genreId, setGenreId] = useState('all');
   const [sortBy, setSortBy] = useState<SortMode>('editions');
@@ -162,6 +165,10 @@ export function CatalogExplorer({
       ).length,
     [displayedBooks],
   );
+  const availableCopies = useMemo(
+    () => displayedBooks.reduce((sum, book) => sum + Math.max(0, Number(book.availableCopies ?? book.copies ?? 1)), 0),
+    [displayedBooks],
+  );
 
   return (
     <>
@@ -186,23 +193,41 @@ export function CatalogExplorer({
 
       <section className="stats-row" aria-label="Library statistics">
         <article className="stat-card">
-          <small>LIVE CATALOGUE LOADED</small>
-          <strong>{displayedBooks.length}</strong>
-          <span>Copyright-free &amp; curated editions</span>
+          <small>BOOKS ON THE SHELVES</small>
+          <strong>{displayedBooks.length.toLocaleString()}</strong>
+          <span>Live public-domain candidates and curated holdings</span>
         </article>
         <article className="stat-card">
-          <small>LIBRARY INVENTORY</small>
-          <strong>{inventoryCount}</strong>
-          <span>Library-held physical &amp; curated copies</span>
+          <small>AVAILABLE COPIES</small>
+          <strong>{availableCopies.toLocaleString()}</strong>
+          <span>Including {inventoryCount.toLocaleString()} library-held titles</span>
         </article>
         <article className="stat-card">
-          <small>SUBJECTS</small>
-          <strong>{genres.length}</strong>
-          <span>Active literary classifications</span>
+          <small>GENRE COLLECTIONS</small>
+          <strong>{genres.length.toLocaleString()}</strong>
+          <span>Different subjects to explore</span>
         </article>
       </section>
 
-      <section>
+      <section className="ai-studio-feature" aria-label="Featured reading room message">
+        <div className="ai-studio-feature-copy">
+          <span className="eyebrow">FROM THE LIBRARIAN'S DESK · A THOUGHT FOR TODAY</span>
+          <h2>Lose yourself between the pages.</h2>
+          <p>Somewhere in this collection is a book you did not know you needed. Let curiosity lead the way through public-domain archives and the library shelves.</p>
+          <div className="ai-studio-feature-actions">
+            <a className="ai-studio-feature-link" href="#catalogue">Explore the collection ↗</a>
+            {user?.role === 'LIBRARIAN' ? <Link className="button button-gold button-sm" href="/admin">Add a title</Link> : null}
+          </div>
+        </div>
+        <div className="ai-studio-feature-art" aria-hidden="true">
+          <span className="ai-studio-orb" />
+          <span className="ai-studio-book ai-studio-book-one" />
+          <span className="ai-studio-book ai-studio-book-two" />
+          <span className="ai-studio-book ai-studio-book-three" />
+        </div>
+      </section>
+
+      <section id="catalogue">
         <div className="catalogue-toolbar">
           <div>
             <span className="eyebrow">THE LIVE CATALOGUE</span>
@@ -245,6 +270,13 @@ export function CatalogExplorer({
               <option value="title-asc">Title A–Z</option>
               <option value="inventory">Inventory first</option>
             </select>
+            <button
+              type="button"
+              className="button button-quiet button-sm"
+              onClick={() => { setQuery(''); setGenreId('all'); setSortBy('editions'); }}
+            >
+              Reset
+            </button>
           </div>
         </div>
 

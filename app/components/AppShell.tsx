@@ -7,7 +7,7 @@ import { useAuth } from './AuthProvider';
 import { useReadingList } from './ReadingListProvider';
 
 const links = [
-  { href: '/', label: 'Discover' },
+  { href: '/', label: 'All books' },
   { href: '/reading-list', label: 'Reading list' },
   { href: '/my-library', label: 'My library' },
   { href: '/spaces', label: 'Study spaces' },
