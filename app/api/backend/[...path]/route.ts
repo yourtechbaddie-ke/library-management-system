@@ -5,8 +5,8 @@ import { hasUntrustedOrigin } from '../../../lib/request-security';
 
 const COOKIE = 'midnight_library_session';
 
-async function proxy(request: NextRequest, context: { params: { path: string[] } }) {
-  const segments = context.params.path || [];
+async function proxy(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
+  const { path: segments = [] } = await context.params;
   if (!segments.length || segments.some((part) => part === '..' || part.includes('\\'))) {
     return NextResponse.json({ message: 'Invalid API path.' }, { status: 400 });
   }
@@ -20,7 +20,7 @@ async function proxy(request: NextRequest, context: { params: { path: string[] }
   const headers = new Headers({ Accept: 'application/json' });
   const contentType = request.headers.get('content-type');
   if (contentType) headers.set('Content-Type', contentType);
-  const token = cookies().get(COOKIE)?.value;
+  const token = (await cookies()).get(COOKIE)?.value;
   if (token) headers.set('Authorization', \`Bearer \${token}\`);
 
   const hasBody = !['GET', 'HEAD'].includes(request.method);
