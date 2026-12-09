@@ -23,7 +23,7 @@ describe('live public-domain catalogue provider', () => {
       title: 'Pride and Prejudice',
       author: 'Austen, Jane',
       publicDomainCandidate: true,
-      source: 'Project Gutenberg',
+      source: 'Project Gutenberg via Gutendex',
     });
     expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toContain('copyright=false');
   });
