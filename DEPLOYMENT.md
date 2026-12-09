@@ -38,6 +38,11 @@ Do not commit actual environment files or credentials. Do not paste secrets into
 
 Do not run prisma migrate dev against production.
 
+## Runtime requirements
+
+- Node.js 24 LTS is used by CI; Next.js 16 requires Node.js 20.9 or newer.
+- Production frontend dependencies are pinned to Next.js 16.5.0 and React 19.2.6.
+
 ## Local development
 
 API:
