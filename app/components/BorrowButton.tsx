@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { apiFetch } from '../lib/api-client';
 import { useAuth } from './AuthProvider';
 
-export function BorrowButton({ bookId, copies }: { bookId: number; copies: number }) {
+export function BorrowButton({ bookId, availableCopies }: { bookId: number; availableCopies: number }) {
   const { user, loading } = useAuth();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -32,8 +32,8 @@ export function BorrowButton({ bookId, copies }: { bookId: number; copies: numbe
 
   return (
     <div className="action-stack">
-      <button className="button button-gold" type="button" disabled={busy || copies < 1} onClick={requestBook}>
-        {busy ? 'Sending request…' : copies < 1 ? 'No copies available' : 'Request to borrow'}
+      <button className="button button-gold" type="button" disabled={busy || availableCopies < 1} onClick={requestBook}>
+        {busy ? 'Sending request…' : availableCopies < 1 ? 'No copies available' : 'Request to borrow'}
       </button>
       {message ? <p className="form-feedback" role="status">{message}</p> : null}
     </div>
