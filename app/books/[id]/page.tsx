@@ -5,8 +5,9 @@ import { BookDetailClient } from '../../components/BookDetailClient';
 
 export const dynamic = 'force-dynamic';
 
-export default async function BookDetailPage({ params }: { params: { id: string } }) {
-  const id = Number(params.id);
+export default async function BookDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id: rawId } = await params;
+  const id = Number(rawId);
   if (!Number.isInteger(id) || id < 1) {
     return <div className="error-state"><strong>Invalid book address.</strong><p><Link href="/">Return to the catalogue.</Link></p></div>;
   }
