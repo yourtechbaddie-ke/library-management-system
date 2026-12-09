@@ -83,7 +83,7 @@ PostgreSQL foreign keys and Prisma relations are the source of truth. The fronte
 
 ## 6. Security model
 
-- Public registration always creates a PATRON; a request body cannot grant librarian privileges.
+- Public registration always creates a PATRON; a request body cannot grant librarian privileges. A controlled seed-time bootstrap can promote an explicitly configured account to LIBRARIAN.
 - Passwords are hashed by the API. Plain-text passwords are never stored or logged.
 - The API validates incoming DTOs and protects patron and librarian operations with JWT and role guards.
 - The browser receives a same-origin session cookie with HttpOnly, Secure in production, SameSite=Lax, and a bounded lifetime. The JWT is not stored in localStorage or exposed to client JavaScript.
