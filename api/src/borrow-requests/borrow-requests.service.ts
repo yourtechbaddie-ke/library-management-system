@@ -1,90 +1,99 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { BorrowStatus, Prisma } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../prisma/prisma.service';
+import { FirebaseService } from '../firebase/firebase.service';
+import { GutendexService } from '../catalog/gutendex.service';
+import { BorrowStatus, ACTIVE_BORROW_STATUSES } from '../common/domain';
+import { calculateFine } from './fine-calculator';
 import { CreateBorrowRequestDto } from './dto/create-borrow-request.dto';
 import { UpdateBorrowRequestDto } from './dto/update-borrow-request.dto';
-import { calculateFine } from './fine-calculator';
-
-const ACTIVE_BORROW_STATUSES = [BorrowStatus.REQUESTED, BorrowStatus.APPROVED, BorrowStatus.BORROWED];
 
 @Injectable()
 export class BorrowRequestsService {
-  constructor(private readonly prisma: PrismaService, private readonly config: ConfigService) {}
+  constructor(
+    private readonly firebase: FirebaseService,
+    private readonly catalog: GutendexService,
+    private readonly config: ConfigService,
+  ) {}
 
-  async create(userId: number, dto: CreateBorrowRequestDto) {
-    if (!Number.isInteger(userId) || userId < 1) throw new BadRequestException('Authenticated user is invalid');
+  async create(userId: string, dto: CreateBorrowRequestDto) {
+    if (!userId) throw new BadRequestException('Authenticated user is invalid');
+    const books = await Promise.all(dto.bookIds.map((id) => this.catalog.findById(id)));
+    if (books.some((book) => !book)) throw new NotFoundException('One or more selected public-domain books could not be found');
 
-    const books = await this.prisma.book.findMany({
-      where: { id: { in: dto.bookIds } },
-      select: { id: true, title: true, copies: true },
-    });
-    if (books.length !== dto.bookIds.length) throw new NotFoundException('One or more selected books do not exist');
-
-    try {
-      return await this.prisma.$transaction(async (tx) => {
-        const created = [];
-        for (const book of books) {
-          const existingRequest = await tx.borrowRequest.findFirst({
-            where: { userId, bookId: book.id, status: { in: ACTIVE_BORROW_STATUSES } },
-            select: { id: true },
+    const db = this.firebase.db;
+    const requests = db.collection('borrowRequests');
+    const bookCollection = db.collection('books');
+    const refs = dto.bookIds.map((id) => bookCollection.doc(id));
+    const requestRefs = dto.bookIds.map(() => requests.doc());
+    await db.runTransaction(async (tx) => {
+      const bookSnapshots = await Promise.all(refs.map((ref) => tx.get(ref)));
+      const activeSnapshots = await Promise.all(dto.bookIds.map((bookId) =>
+        tx.get(requests.where('userId', '==', userId).where('bookId', '==', bookId)
+          .where('status', 'in', ACTIVE_BORROW_STATUSES).limit(1))));
+      if (activeSnapshots.some((snapshot) => !snapshot.empty)) {
+        throw new BadRequestException('You already have an active request for one of these books.');
+      }
+      for (let index = 0; index < dto.bookIds.length; index++) {
+        const book = books[index]!;
+        if (!bookSnapshots[index].exists) {
+          tx.create(refs[index], {
+            title: book.title, author: book.author, source: book.source, sourceId: book.sourceId,
+            ebookUrl: book.ebookUrl, fullTextUrl: book.fullTextUrl, rightsStatus: book.rightsStatus,
+            publicDomainCandidate: book.publicDomainCandidate, digitalAccess: true,
+            createdAt: new Date().toISOString(),
           });
-          if (existingRequest) {
-            throw new BadRequestException(\`You already have an active request for “\${book.title}”.\`);
-          }
-
-          const activeCount = await tx.borrowRequest.count({
-            where: { bookId: book.id, status: { in: ACTIVE_BORROW_STATUSES } },
-          });
-          if (activeCount >= book.copies) {
-            throw new BadRequestException(\`No copies of “\${book.title}” are currently available.\`);
-          }
-
-          created.push(await tx.borrowRequest.create({
-            data: { userId, bookId: book.id },
-            include: { book: true },
-          }));
         }
-        return created;
-      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
-        throw new BadRequestException('Availability changed while your request was being processed. Please try again.');
+        tx.create(requestRefs[index], {
+          userId, bookId: dto.bookIds[index], status: BorrowStatus.REQUESTED,
+          requestedAt: new Date().toISOString(), dueDate: null, returnedAt: null, fineAmount: 0,
+        });
       }
-      throw error;
-    }
+    });
+    return Promise.all(requestRefs.map(async (ref, index) => ({
+      id: ref.id, userId, bookId: dto.bookIds[index], book: books[index],
+      status: BorrowStatus.REQUESTED, requestedAt: new Date().toISOString(),
+    })));
   }
 
-  findAll() {
-    return this.prisma.borrowRequest.findMany({
-      include: { user: { select: { id: true, name: true, email: true } }, book: true },
-      orderBy: { requestedAt: 'desc' },
-    });
+  async findAll() {
+    const result = await this.firebase.db.collection('borrowRequests').orderBy('requestedAt', 'desc').get();
+    return Promise.all(result.docs.map(async (doc) => {
+      const data = doc.data();
+      const [user, book] = await Promise.all([
+        this.firebase.db.collection('users').doc(data.userId).get(),
+        this.catalog.findById(data.bookId),
+      ]);
+      const member = user.data();
+      return { id: doc.id, ...data, user: member ? { id: user.id, name: member.name, email: member.email } : null, book };
+    }));
   }
 
-  async updateStatus(id: number, dto: UpdateBorrowRequestDto) {
-    const current = await this.prisma.borrowRequest.findUnique({ where: { id } });
-    if (!current) throw new NotFoundException('Borrow request not found');
-    const data: Prisma.BorrowRequestUpdateInput = { status: dto.status };
-    if (dto.status === BorrowStatus.APPROVED || dto.status === BorrowStatus.BORROWED) {
-      if (!current.dueDate) {
-        const due = new Date();
-        due.setUTCDate(due.getUTCDate() + 14);
-        data.dueDate = due;
+  async updateStatus(id: string, dto: UpdateBorrowRequestDto) {
+    const ref = this.firebase.db.collection('borrowRequests').doc(id);
+    await this.firebase.db.runTransaction(async (tx) => {
+      const current = await tx.get(ref);
+      if (!current.exists) throw new NotFoundException('Borrow request not found');
+      const data = current.data()!;
+      const update: Record<string, unknown> = { status: dto.status, updatedAt: new Date().toISOString() };
+      if (dto.status === BorrowStatus.APPROVED || dto.status === BorrowStatus.BORROWED) {
+        if (!data.dueDate) {
+          const due = new Date();
+          due.setUTCDate(due.getUTCDate() + 14);
+          update.dueDate = due.toISOString();
+        }
       }
-    }
-    if (dto.status === BorrowStatus.RETURNED) {
-      const returnedAt = dto.returnedAt ? new Date(dto.returnedAt) : new Date();
-      if (Number.isNaN(returnedAt.getTime())) throw new BadRequestException('returnedAt must be a valid date');
-      if (!current.dueDate) throw new BadRequestException('A due date must be set before return');
-      const rate = Number(this.config.get<string>('BORROW_FINE_RATE_PER_DAY') ?? '50');
-      if (!Number.isFinite(rate) || rate < 0) throw new BadRequestException('BORROW_FINE_RATE_PER_DAY must be non-negative');
-      data.returnedAt = returnedAt;
-      data.fineAmount = new Prisma.Decimal(calculateFine(current.dueDate, returnedAt, rate).toFixed(2));
-    }
-    return this.prisma.borrowRequest.update({
-      where: { id }, data,
-      include: { user: { select: { id: true, name: true, email: true } }, book: true },
+      if (dto.status === BorrowStatus.RETURNED) {
+        const returnedAt = dto.returnedAt ? new Date(dto.returnedAt) : new Date();
+        if (Number.isNaN(returnedAt.getTime())) throw new BadRequestException('returnedAt must be a valid date');
+        if (!data.dueDate) throw new BadRequestException('A due date must be set before return');
+        const rate = Number(this.config.get<string>('BORROW_FINE_RATE_PER_DAY') ?? '50');
+        if (!Number.isFinite(rate) || rate < 0) throw new BadRequestException('BORROW_FINE_RATE_PER_DAY must be non-negative');
+        update.returnedAt = returnedAt.toISOString();
+        update.fineAmount = calculateFine(new Date(data.dueDate), returnedAt, rate);
+      }
+      tx.update(ref, update);
     });
+    const updated = await ref.get();
+    return { id, ...updated.data() };
   }
 }
