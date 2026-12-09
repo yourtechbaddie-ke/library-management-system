@@ -77,7 +77,7 @@ export class GutendexService {
       const total = payload.count;
       return {
         data: results,
-        meta: { total, page, limit: 32, totalPages: Math.ceil(total / 32), source: 'Project Gutenberg via Gutendex' },
+        meta: { total, page, limit: 32, totalPages: Math.ceil(total / 32), hasMore: Boolean(payload.next), source: 'Project Gutenberg via Gutendex' },
       };
     } catch {
       throw new ServiceUnavailableException('The live public-domain book catalogue is temporarily unavailable. Please try again shortly.');
