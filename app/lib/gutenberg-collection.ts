@@ -10,6 +10,8 @@ type GutenbergRecord = {
   id: number;
   title: string;
   authors?: GutenbergAuthor[];
+  translators?: GutenbergAuthor[];
+  editors?: GutenbergAuthor[];
   subjects?: string[];
   bookshelves?: string[];
   languages?: string[];
@@ -31,6 +33,11 @@ let cached: { expiresAt: number; books: Book[] } | null = null;
 
 function isScreened(record: GutenbergRecord): boolean {
   const authors = record.authors ?? [];
+  const creditedContributors = [
+    ...authors,
+    ...(record.translators ?? []),
+    ...(record.editors ?? []),
+  ];
   const formats = record.formats ?? {};
   const hasReadableText = Object.entries(formats).some(([mime, url]) =>
     (/^text\/(html|plain)/i.test(mime) && /^https:\/\/(www\.)?gutenberg\.org\//i.test(url)),
@@ -40,10 +47,10 @@ function isScreened(record: GutenbergRecord): boolean {
     record.copyright === false &&
     (record.languages ?? []).includes('en') &&
     authors.length > 0 &&
-    authors.every(
-      (author) =>
-        typeof author.death_year === 'number' &&
-        author.death_year <= MAX_AUTHOR_DEATH_YEAR,
+    creditedContributors.every(
+      (contributor) =>
+        typeof contributor.death_year === 'number' &&
+        contributor.death_year <= MAX_AUTHOR_DEATH_YEAR,
     ) &&
     hasReadableText
   );
@@ -87,8 +94,9 @@ function mapRecord(record: GutenbergRecord): Book {
 /**
  * A fixed-size, popularity-ordered Project Gutenberg shelf. Every returned work
  * must be marked copyright=false by Gutendex, be English, provide readable text,
- * and have complete author death-year metadata no later than 1975. This is a
- * conservative Kenya-oriented screening rule, not a substitute for legal advice.
+ * and have complete death-year metadata for every listed author, translator,
+ * and editor no later than 1975. This is a conservative Kenya-oriented screen,
+ * not a substitute for checking the specific work's legal status.
  */
 export async function getScreenedGutenbergCollection(): Promise<Book[]> {
   if (cached && cached.expiresAt > Date.now()) return cached.books;
