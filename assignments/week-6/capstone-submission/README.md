@@ -10,7 +10,7 @@
 
 ## Submission documents
 
-- [System design](SYSTEM_DESIGN.md)
+- [System design](SYSTEM_DESIGN.md)\n- [Public-domain book rights research](BOOK_RIGHTS.md)
 - [Deployment and verification](DEPLOYMENT.md)
 - [Individual contribution record](CONTRIBUTIONS.md)
 - [5–7 minute demo script](DEMO_SCRIPT.md)
