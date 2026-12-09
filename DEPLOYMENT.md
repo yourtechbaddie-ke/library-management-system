@@ -11,7 +11,11 @@
 
 The old PostgreSQL/Prisma configuration is no longer used by the Week 6 capstone API. Do not run Prisma migrations or a Prisma seed command for this release.
 
-## 2. Frontend selection and the brief's client/ reference\n\nThe assignment handout describes deployment steps for `api/` and `client/`. The approved capstone architecture deliberately has one official frontend: the Next.js App Router application at the repository root. Therefore, the production frontend deployment steps below apply to the root application, not to a second Vite deployment. The `client/` Vite application remains preserved as earlier weekly assignment evidence and is not deployed as a parallel official site.\n\n## 3. Firebase Spark plan and setup
+## 2. Frontend selection and the brief's client/ reference
+
+The assignment handout describes deployment steps for `api/` and `client/`. The approved capstone architecture deliberately has one official frontend: the Next.js App Router application at the repository root. Therefore, the production frontend deployment steps below apply to the root application, not to a second Vite deployment. The `client/` Vite application remains preserved as earlier weekly assignment evidence and is not deployed as a parallel official site.
+
+## 3. Firebase Spark plan and setup
 
 Firebase offers a no-cost Spark plan without requiring a payment method for eligible products. Cloud Firestore's published no-cost quota includes:
 - 1 GiB stored data;
@@ -20,7 +24,7 @@ Firebase offers a no-cost Spark plan without requiring a payment method for elig
 - 20,000 document deletes per day;
 - 10 GiB outbound transfer per month.
 
-These are quotas, not unlimited service. On Spark, a product that exceeds its no-cost quota can be shut off for the rest of the billing cycle. Review the current Firebase pricing and quota pages before launch.
+These are quotas, not unlimited service. Only one Firestore database per Firebase project qualifies for the free quota. On Spark, a product that exceeds its no-cost quota can be shut off for the rest of the billing cycle. Review the current Firebase pricing and quota pages before launch.
 
 1. Create a Firebase project in the Firebase Console.
 2. Add a Cloud Firestore database in Native mode.
