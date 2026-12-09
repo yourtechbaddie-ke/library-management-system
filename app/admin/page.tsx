@@ -51,7 +51,7 @@ export default function AdminPage() {
     event.preventDefault();setBusy(true);setError('');setNotice('');
     const payload={...book,publishedYear:Number(book.publishedYear),copies:Number(book.copies),genreId:Number(book.genreId)};
     try{
-      if(editingId){await apiFetch(\`/books/\${editingId}\`,{method:'PATCH',body:JSON.stringify(payload)});setNotice('Book record updated.');}
+      if(editingId){await apiFetch(`/books/${editingId}`,{method:'PATCH',body:JSON.stringify(payload)});setNotice('Book record updated.');}
       else{await apiFetch('/books',{method:'POST',body:JSON.stringify(payload)});setNotice('Book added to the collection.');}
       setEditingId(null);setBook({title:'',author:'',isbn:'',publishedYear:String(new Date().getFullYear()),copies:'1',genreId:String(genres[0]?.id||'')});
       await load();
@@ -60,16 +60,16 @@ export default function AdminPage() {
   }
 
   async function deleteBook(item:Book){
-    if(!window.confirm(\`Remove “\${item.title}” from the catalogue?\`))return;
+    if(!window.confirm(`Remove “${item.title}” from the catalogue?`))return;
     setBusy(true);setError('');
-    try{await apiFetch(\`/books/\${item.id}\`,{method:'DELETE'});setNotice('Book removed.');await load();}
+    try{await apiFetch(`/books/${item.id}`,{method:'DELETE'});setNotice('Book removed.');await load();}
     catch(e){setError(e instanceof Error?e.message:'Could not remove book. It may have related borrowing records.');}
     finally{setBusy(false);}
   }
 
   async function updateBorrow(id:number,status:string){
     setBusy(true);setError('');
-    try{await apiFetch(\`/borrow-requests/\${id}\`,{method:'PATCH',body:JSON.stringify({status})});setNotice(\`Borrow request #\${id} updated.\`);await load();}
+    try{await apiFetch(`/borrow-requests/${id}`,{method:'PATCH',body:JSON.stringify({status})});setNotice(`Borrow request #${id} updated.`);await load();}
     catch(e){setError(e instanceof Error?e.message:'Could not update request.');}
     finally{setBusy(false);}
   }
@@ -126,7 +126,7 @@ export default function AdminPage() {
       </tbody></table></div>
     </>:null}
 
-    {tab==='borrows'?<><span className="eyebrow">MEMBER LOANS</span><h2 className="section-title">Borrow requests</h2><div className="table-wrap"><table className="admin-table"><thead><tr><th>Member</th><th>Book</th><th>Requested</th><th>Status</th><th>Update</th></tr></thead><tbody>{borrows.map(item=><tr key={item.id}><td>{item.user.name}<br/><small>{item.user.email}</small></td><td>{item.book.title}</td><td>{new Date(item.requestedAt).toLocaleDateString()}</td><td><span className={\`status-pill \${item.status.toLowerCase()}\`}>{item.status}</span></td><td><select className="filter-select" value={item.status} disabled={busy} onChange={e=>void updateBorrow(item.id,e.target.value)}>{statuses.map(status=><option key={status}>{status}</option>)}</select></td></tr>)}</tbody></table>{!borrows.length?<div className="empty-state">No borrow requests have been submitted.</div>:null}</div></>:null}
+    {tab==='borrows'?<><span className="eyebrow">MEMBER LOANS</span><h2 className="section-title">Borrow requests</h2><div className="table-wrap"><table className="admin-table"><thead><tr><th>Member</th><th>Book</th><th>Requested</th><th>Status</th><th>Update</th></tr></thead><tbody>{borrows.map(item=><tr key={item.id}><td>{item.user.name}<br/><small>{item.user.email}</small></td><td>{item.book.title}</td><td>{new Date(item.requestedAt).toLocaleDateString()}</td><td><span className={`status-pill ${item.status.toLowerCase()}`}>{item.status}</span></td><td><select className="filter-select" value={item.status} disabled={busy} onChange={e=>void updateBorrow(item.id,e.target.value)}>{statuses.map(status=><option key={status}>{status}</option>)}</select></td></tr>)}</tbody></table>{!borrows.length?<div className="empty-state">No borrow requests have been submitted.</div>:null}</div></>:null}
 
     {tab==='bookings'?<><span className="eyebrow">SPACE RESERVATIONS</span><h2 className="section-title">All bookings</h2><div className="data-list" style={{marginTop:17}}>{bookings.map(item=><article className="data-row" key={item.id}><div><strong>{item.space.name} · {item.user.name}</strong><small>{item.user.email}</small><small>{new Date(item.startAt).toLocaleString()} – {new Date(item.endAt).toLocaleString()}</small><small>{item.purpose||'Study session'}</small></div><span className="status-pill">{item.status}</span></article>)}{!bookings.length?<div className="empty-state">No bookings have been made.</div>:null}</div></>:null}
 
