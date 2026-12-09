@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
-import { API_ORIGIN } from '../../../../lib/server-api';
+import { API_ORIGIN } from '../../../lib/server-api';
 
 const COOKIE = 'midnight_library_session';
 
