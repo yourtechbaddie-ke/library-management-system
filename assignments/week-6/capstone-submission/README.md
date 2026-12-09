@@ -10,11 +10,13 @@
 
 ## Submission documents
 
-- [System design](SYSTEM_DESIGN.md)\n- [Public-domain book rights research](BOOK_RIGHTS.md)
+- [System design](SYSTEM_DESIGN.md)
+- [Public-domain book rights research](BOOK_RIGHTS.md)
 - [Deployment and verification](DEPLOYMENT.md)
 - [Individual contribution record](CONTRIBUTIONS.md)
 - [5–7 minute demo script](DEMO_SCRIPT.md)
-- [Testing strategy and coverage map](TESTING.md)\n- [Assignment requirements traceability](REQUIREMENTS_TRACEABILITY.md)
+- [Testing strategy and coverage map](TESTING.md)
+- [Assignment requirements traceability](REQUIREMENTS_TRACEABILITY.md)
 - [Root project README](../../../README.md)
 
 ## Implementation source
