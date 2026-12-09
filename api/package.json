@@ -8,7 +8,8 @@
     "start:dev": "nest start --watch",
     "start:prod": "node dist/src/main.js",
     "test": "jest --runInBand",
-    "test:e2e": "jest --config ./jest-e2e.config.js --runInBand"
+    "test:e2e": "jest --config ./jest-e2e.config.js --runInBand",
+    "bootstrap:librarian": "ts-node scripts/bootstrap-librarian.ts"
   },
   "dependencies": {
     "@nestjs/common": "^10.0.0",
