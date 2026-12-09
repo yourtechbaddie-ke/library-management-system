@@ -3,6 +3,11 @@ import { FirebaseService } from '../firebase/firebase.service';
 import { BookingStatus } from '../common/domain';
 import { CreateBookingDto } from './dto/create-booking.dto';
 
+export function intervalsOverlap(requestStart: string, requestEnd: string, existingStart: string, existingEnd: string) {
+  return new Date(existingStart).getTime() < new Date(requestEnd).getTime() &&
+    new Date(existingEnd).getTime() > new Date(requestStart).getTime();
+}
+
 @Injectable()
 export class BookingsService {
   constructor(private readonly firebase: FirebaseService) {}
@@ -19,12 +24,17 @@ export class BookingsService {
     await this.firebase.db.runTransaction(async (tx) => {
       const space = await tx.get(spaceRef);
       if (!space.exists || !space.data()?.isActive) throw new NotFoundException('Space not found or inactive');
-      const conflicts = await tx.get(bookings
+      const query = bookings
         .where('spaceId', '==', dto.spaceId)
         .where('status', 'in', [BookingStatus.PENDING, BookingStatus.CONFIRMED])
         .where('startAt', '<', endAt.toISOString())
-        .where('endAt', '>', startAt.toISOString()));
-      if (!conflicts.empty) throw new ConflictException('The requested space is already booked for this time');
+        .where('endAt', '>', startAt.toISOString());
+      const conflicts = await tx.get(query);
+      const overlap = conflicts.docs.some((doc) => {
+        const existing = doc.data();
+        return intervalsOverlap(startAt.toISOString(), endAt.toISOString(), existing.startAt, existing.endAt);
+      });
+      if (overlap) throw new ConflictException('The requested space is already booked for this time');
       tx.create(bookingRef, {
         userId, spaceId: dto.spaceId, startAt: startAt.toISOString(), endAt: endAt.toISOString(),
         purpose: dto.purpose ?? null, status: BookingStatus.CONFIRMED, createdAt: new Date().toISOString(),
