@@ -8,7 +8,7 @@ export class HealthController {
   @Get()
   async check() {
     try {
-      await this.prisma.$queryRaw\`SELECT 1\`;
+      await this.prisma.$queryRawUnsafe('SELECT 1');
       return { status: 'ok', database: 'connected', timestamp: new Date().toISOString() };
     } catch {
       throw new ServiceUnavailableException('Library database is unavailable');
