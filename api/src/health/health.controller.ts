@@ -1,17 +1,17 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { FirebaseService } from '../firebase/firebase.service';
 
 @Controller('health')
 export class HealthController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly firebase: FirebaseService) {}
 
   @Get()
   async check() {
     try {
-      await this.prisma.$queryRawUnsafe('SELECT 1');
-      return { status: 'ok', database: 'connected', timestamp: new Date().toISOString() };
+      await this.firebase.checkConnection();
+      return { status: 'ok', database: 'firestore', timestamp: new Date().toISOString() };
     } catch {
-      throw new ServiceUnavailableException('Library database is unavailable');
+      throw new ServiceUnavailableException('Library Firestore database is unavailable');
     }
   }
 }
