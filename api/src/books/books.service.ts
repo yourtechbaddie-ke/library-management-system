@@ -19,7 +19,7 @@ export class BooksService {
     const total = live.meta.total + local.length;
     return {
       data: [...live.data, ...local].slice(0, params.limit),
-      meta: { ...live.meta, total, totalPages: Math.ceil(total / params.limit), source: 'Project Gutenberg live catalogue plus librarian-managed records' },
+      meta: { ...live.meta, total, totalPages: Math.ceil(total / params.limit), hasMore: live.meta.hasMore, source: 'Project Gutenberg live catalogue plus librarian-managed records' },
     };
   }
 
