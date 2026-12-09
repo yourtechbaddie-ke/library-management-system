@@ -22,6 +22,7 @@ export function CatalogExplorer({ books, genres, initialMeta, error: initialErro
   useEffect(() => {
     let active = true;
     if (!query.trim() && genreId === 'all') {
+      setLoading(false);
       setResults(books);
       setPage(initialMeta?.page || 1);
       setTotalPages(initialMeta?.totalPages || 1);
