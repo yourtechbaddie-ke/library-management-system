@@ -26,7 +26,7 @@ export function ReadingListProvider({ children }: { children: ReactNode }) {
         if (Array.isArray(parsed)) setBooks(parsed.filter((item) => item && Number.isInteger(item.id)));
       }
     } catch {
-      window.localStorage.removeItem(STORAGE_KEY);
+      // Private browsing or storage restrictions should not prevent catalogue use.
     } finally {
       setReady(true);
     }
