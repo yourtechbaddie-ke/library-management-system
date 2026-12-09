@@ -1,7 +1,5 @@
 import { Module } from '@nestjs/common';
 import { ReaderController } from './reader.controller';
 
-@Module({
-  controllers: [ReaderController],
-})
+@Module({ controllers: [ReaderController] })
 export class ReaderModule {}
