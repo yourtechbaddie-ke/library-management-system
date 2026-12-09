@@ -11,7 +11,7 @@ export type Book = {
   isbn: string;
   publishedYear: number;
   copies: number;
-  availableCopies: number;
+  availableCopies?: number;
   genreId: number;
   genre?: Genre;
   description?: string | null;
