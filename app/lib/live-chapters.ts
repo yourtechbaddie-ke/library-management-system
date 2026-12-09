@@ -191,6 +191,50 @@ async function resolveGutenbergAndArchiveIds(params: {
     }
   }
 
+  // 3. Query Gutendex directly before the Archive.org fallback. Open Library work
+  // records do not always expose Project Gutenberg identifiers, even when a matching
+  // Gutenberg edition exists. Gutendex provides a searchable, copyright-filtered index.
+  if (!gutenbergIds.length && params.title) {
+    const gutendexUrl = new URL('https://gutendex.com/books/');
+    gutendexUrl.searchParams.set('search', `${params.title} ${params.author}`.trim());
+    gutendexUrl.searchParams.set('copyright', 'false');
+
+    const gutendex = await fetchJsonWithTimeout<{
+      results?: Array<{
+        id?: number;
+        title?: string;
+        copyright?: boolean;
+        authors?: Array<{ name?: string }>;
+      }>;
+    }>(gutendexUrl.toString(), 7000);
+
+    const matches = (gutendex?.results ?? [])
+      .map((candidate) => {
+        const candidateAuthor = (candidate.authors ?? [])
+          .map((item) => item.name ?? '')
+          .filter(Boolean)
+          .join(', ');
+        return {
+          id: candidate.id,
+          score: titleSimilarityScore(params.title!, candidate.title ?? ''),
+          authorOk: authorMatches(params.author, candidateAuthor),
+          copyright: candidate.copyright,
+        };
+      })
+      .filter(
+        (candidate) =>
+          typeof candidate.id === 'number' &&
+          candidate.copyright === false &&
+          candidate.authorOk &&
+          candidate.score >= 0.68,
+      )
+      .sort((a, b) => b.score - a.score);
+
+    for (const candidate of matches.slice(0, 3)) {
+      pushPg(String(candidate.id));
+    }
+  }
+
   // 3. Query Archive.org Project Gutenberg mirror collection (`collection:gutenberg`)
   if (!gutenbergIds.length && params.title) {
     const cleanTitle = params.title
@@ -548,7 +592,9 @@ export async function getLiveBookChapters(params: {
   for (const pgId of gutenbergIds.slice(0, 3)) {
     const candidateUrls = [
       `https://www.gutenberg.org/cache/epub/${pgId}/pg${pgId}.txt`,
+      `https://www.gutenberg.org/cache/epub/${pgId}/pg${pgId}.txt.utf8`,
       `https://www.gutenberg.org/files/${pgId}/${pgId}-0.txt`,
+      `https://www.gutenberg.org/files/${pgId}/${pgId}-0.txt.utf8`,
       `https://www.gutenberg.org/files/${pgId}/${pgId}.txt`,
     ];
     for (const url of candidateUrls) {
