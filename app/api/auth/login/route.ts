@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
   if (hasUntrustedOrigin(request)) return NextResponse.json({ message: 'Cross-origin request rejected.' }, { status: 403 });
   try {
     const credentials = await request.json();
-    const upstream = await fetch(\`\${API_ORIGIN}/api/auth/login\`, {
+    const upstream = await fetch(`${API_ORIGIN}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(credentials),
