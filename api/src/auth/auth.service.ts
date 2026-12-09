@@ -15,18 +15,24 @@ export class AuthService {
     const users = this.firebase.db.collection('users');
     const passwordHash = await bcrypt.hash(dto.password, 12);
     const ref = users.doc();
+    let assignedRole: Role = Role.PATRON;
+
     await this.firebase.db.runTransaction(async (tx) => {
       const existing = await tx.get(users.where('email', '==', email).limit(1));
       if (!existing.empty) throw new ConflictException('Email already registered');
+      const firstAccount = await tx.get(users.limit(1));
+      const bootstrapEmail = process.env.INITIAL_LIBRARIAN_EMAIL?.trim().toLowerCase();
+      const bootstrapPassword = process.env.INITIAL_LIBRARIAN_PASSWORD;
+      if (firstAccount.empty && bootstrapEmail && bootstrapPassword &&
+          email === bootstrapEmail && dto.password === bootstrapPassword) {
+        assignedRole = Role.LIBRARIAN;
+      }
       tx.create(ref, {
-        name: dto.name.trim(),
-        email,
-        passwordHash,
-        role: Role.PATRON,
-        createdAt: new Date().toISOString(),
+        name: dto.name.trim(), email, passwordHash,
+        role: assignedRole, createdAt: new Date().toISOString(),
       });
     });
-    return { id: ref.id, name: dto.name.trim(), email, role: Role.PATRON };
+    return { id: ref.id, name: dto.name.trim(), email, role: assignedRole };
   }
 
   async login(dto: LoginDto) {
