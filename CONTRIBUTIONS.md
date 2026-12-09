@@ -2,7 +2,7 @@
 
 ## Completion arrangement
 
-This capstone is completed individually with the lecturer's approval. The repository therefore records one author and does not claim multiple contributors, teammate reviews or collaboration that did not occur.
+This capstone is completed individually with the lecturer's approval. The repository therefore records one author and does not claim multiple contributors, teammate reviews or collaboration that did not occur. The lecturer-approved individual arrangement is documented as an exception to the group-work guidance in the assignment brief.
 
 ## Work areas
 
