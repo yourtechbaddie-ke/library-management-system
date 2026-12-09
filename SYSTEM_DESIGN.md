@@ -80,7 +80,7 @@ The application applies a conservative filter before describing a work as a **pu
 - the record has at least one named author; and
 - every named author has a known death year no later than 1975.
 
-The year threshold is based on Kenya's general literary copyright term of 50 years after the end of the author's death year. It is a screening heuristic, not a legal guarantee. A translation, edited edition, illustration, joint authorship or other rights layer may still be protected. The app links to the official Project Gutenberg book landing page and does not download, rehost or redistribute the text or cover art.
+The year threshold is a conservative screening heuristic informed by the 50-year post-mortem term in section 23(2) of Kenya's Copyright Act for applicable works. It is not a legal guarantee and does not resolve foreign-work, translation, edition or other rights layers. A translation, edited edition, illustration, joint authorship or other rights layer may still be protected. The app links to the official Project Gutenberg book landing page and does not download, rehost or redistribute the text or cover art.
 
 If the live source is unavailable, the app shows an explicit unavailable/error state. It never replaces the live catalogue with fake or seeded books.
 
