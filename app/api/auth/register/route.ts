@@ -1,53 +1,45 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { API_ORIGIN } from '../../../lib/server-api';
-import { hasUntrustedOrigin } from '../../../lib/request-security';
+import { syncOrGetUserProfile, toErrorResponse } from '../../../lib/backend-service';
+import { firebaseSignUpWithPassword } from '../../../lib/firebase-rest';
+import {
+  buildSessionCookieConfig,
+  hasUntrustedOrigin,
+  SESSION_COOKIE_NAME,
+} from '../../../lib/request-security';
 
-const COOKIE = 'midnight_library_session';
+export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
-  if (hasUntrustedOrigin(request)) return NextResponse.json({ message: 'Cross-origin request rejected.' }, { status: 403 });
+  if (hasUntrustedOrigin(request)) {
+    return NextResponse.json({ message: 'Cross-origin request rejected.' }, { status: 403 });
+  }
   try {
-    const registration = await request.json();
-    const registered = await fetch(`${API_ORIGIN}/api/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(registration),
-      cache: 'no-store',
-    });
-    const registeredData = await registered.json().catch(() => ({}));
-    if (!registered.ok) {
+    const body = (await request.json().catch(() => null)) as
+      | { name?: string; email?: string; password?: string }
+      | null;
+    const name = body?.name?.trim() || '';
+    const email = body?.email?.trim() || '';
+    const password = body?.password || '';
+    if (!name || !email || password.length < 8) {
       return NextResponse.json(
-        { message: Array.isArray(registeredData.message) ? registeredData.message.join(', ') : registeredData.message || 'Registration failed.' },
-        { status: registered.status },
+        { message: 'Name, email, and a password of at least 8 characters are required.' },
+        { status: 400 },
       );
     }
 
-    const login = await fetch(`${API_ORIGIN}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ email: registration.email, password: registration.password }),
-      cache: 'no-store',
-    });
-    const loginData = await login.json().catch(() => ({}));
-    if (!login.ok || !loginData.access_token || !loginData.user) {
-      return NextResponse.json({
-        registered: true,
-        authenticated: false,
-        user: registeredData,
-        message: 'Your account was created. Please sign in to continue.',
-      });
-    }
+    const { idToken } = await firebaseSignUpWithPassword(name, email, password);
+    const user = await syncOrGetUserProfile(idToken);
 
-    const response = NextResponse.json({ registered: true, authenticated: true, user: loginData.user });
-    response.cookies.set(COOKIE, loginData.access_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 60 * 60 * 24,
+    const response = NextResponse.json({
+      registered: true,
+      authenticated: true,
+      user,
+      access_token: idToken,
     });
+    response.cookies.set(SESSION_COOKIE_NAME, idToken, buildSessionCookieConfig(request));
     return response;
-  } catch {
-    return NextResponse.json({ message: 'The library service is temporarily unavailable. Please try again.' }, { status: 503 });
+  } catch (cause) {
+    const err = toErrorResponse(cause, 'Registration failed.');
+    return NextResponse.json({ message: err.message }, { status: err.status });
   }
 }

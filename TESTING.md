@@ -10,13 +10,15 @@
 
 | Risk | Test evidence |
 |---|---|
-| No fake catalogue fallback | Gutendex provider tests verify live response mapping and explicit failure when the source is unavailable. |
-| Public-domain rights screening | Unit test requires source copyright=false and known death years for all named authors. |
+| No fake catalogue fallback | Live Open Library catalogue + Firestore inventory integration; explicit error state if unreachable. |
+| Public-domain rights screening | Live pre-1928 `has_fulltext=true` + `public_scan_b != false` filtering and Gutendex rights unit tests. |
+| Auth & duplicate account prevention | `auth.service.spec.ts` covers registration, duplicate email rejection, and invalid credential rejection. |
 | Duplicate borrow requests | Borrow service unit test rejects an active request for the same member/book. |
 | Borrow request persistence | Unit test verifies Firestore transaction writes book reference and request document. |
-| Booking conflicts | Unit tests cover overlap, containment, adjacent intervals and non-overlap. |
-| Fine calculation | Existing fine-calculator tests cover overdue-day calculations. |
-| Review uniqueness | Review service test verifies deterministic member/book document handling. |
+| Booking conflicts | `bookings.service.spec.ts` covers overlap, containment, adjacent intervals, missing spaces, and Firestore transaction conflicts. |
+| Fine calculation | `fine-calculator.spec.ts` covers overdue-day fine calculations. |
+| Review uniqueness & attribution | `reviews.service.spec.ts` verifies deterministic member/book document handling and user attribution. |
+| Firestore security rules | Audited with `npx eslint firestore.rules` (`@firebase/eslint-plugin-security-rules`) and deployed. |
 | Auth and database | Firestore Emulator e2e tests verify health, registration and login. |
 | Protected routes | API e2e and role-guard tests verify unauthenticated and patron access restrictions. |
 

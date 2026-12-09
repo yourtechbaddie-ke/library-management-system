@@ -15,39 +15,36 @@ The root Next.js App Router application is the only official frontend. The Vite 
 | Layer | Technology |
 |---|---|
 | Frontend | Next.js 16, React 19, TypeScript |
-| API | NestJS REST API |
-| Database | Firebase Cloud Firestore |
-| Server-side database access | Firebase Admin SDK |
-| Authentication | JWT + bcrypt; HTTP-only session cookie |
-| Live catalogue | Gutendex API over Project Gutenberg metadata |
-| Testing | Jest unit tests + Firestore Emulator e2e tests |
+| API | Next.js App Router API routes + NestJS REST API (`api/`) |
+| Database | Firebase Cloud Firestore (client Web SDK + deployed `firestore.rules`) |
+| Authentication | Firebase Authentication (Google Sign-In & Email/Password); NestJS JWT (`api/`) |
+| Live catalogue | Open Library Public Domain Search/Works API + Firestore inventory |
+| Testing | Jest unit tests (21 specs) + Firestore Emulator e2e tests |
 | Frontend hosting | Vercel |
 | API hosting | Render or another Node.js host |
 
 ## Features
 
 ### Patron experience
-- Search and browse real published books from the live Project Gutenberg catalogue.
-- Filter live titles by subject and language.
-- Open book details and follow links to the official ebook landing page.
-- Register and sign in securely.
-- Save titles to a personal reading list.
-- Submit book access requests and view personal request history.
-- Browse active study spaces and reserve a time slot.
-- Submit one-to-five-star reviews and optional comments.
+- Browse 60+ live copyright-free works pulled dynamically from the Open Library Public Domain API alongside librarian-added Firestore inventory.
+- Filter live titles by subject, sort by editions/year/title/inventory, and load additional pages dynamically.
+- Open book details with cover art, edition counts, and direct links to open full text and source records.
+- Sign in via Google Sign-In or Email/Password with Firebase Authentication.
+- Manage a `useReducer`-backed personal reading list persisted in `localStorage` and synced to Firestore `/users/{uid}/readingList`.
+- Submit book access requests and view personal request status and due dates/fines in My Library.
+- Browse active study spaces and reserve or cancel time slots with atomic Firestore transaction conflict detection.
+- Submit, update, and delete interactive 1–5 star reviews and comments persisted in Firestore.
 
 ### Librarian experience
-- View live catalogue results and create librarian-managed local catalogue records.
-- Manage book request statuses.
-- View study-space bookings.
-- Create study spaces and subject labels.
-- Access the operations workspace only with a librarian account.
+- Add, update copy counts on, and delete physical/special inventory holdings stored directly in Firestore.
+- Approve, mark borrowed, or mark returned member book requests with automatic 14-day due date and overdue fine computation.
+- Manage and cancel study-space bookings across all rooms.
+- Create study spaces, toggle room active status, and manage custom subject classifications.
 
 ### Data and copyright approach
-- No sample book catalogue is seeded into the application.
-- The catalogue is fetched live from Gutendex.
-- The app displays a conservative public-domain-candidate label only when the upstream metadata reports `copyright=false` and all named authors have known death years no later than 1975.
-- This screening does not guarantee rights in every jurisdiction or for every translation/edition. The app links to the source landing page and does not rehost or redistribute ebook files or cover art.
+- No fake or synthetic sample book catalogue is seeded into the application.
+- Public-domain titles are fetched live from Open Library (`first_publish_year:[1600 TO 1928]` + `has_fulltext=true` + `public_scan_b != false`) and merged with live Firestore `/books` inventory.
+- Rights indicators are conservative screening aids rather than legal counsel. Always verify edition and translation rights before reusing or redistributing texts or images.
 
 ## Repository structure
 

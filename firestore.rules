@@ -1,0 +1,378 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'muhatiaregina68@gmail.com';
+    }
+
+    function isLibrarian() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'LIBRARIAN'
+      );
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'name', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == userId && isValidId(data.uid) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.role in ['PATRON', 'LIBRARIAN'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReadingListItem(data, bookId) {
+      return data.keys().hasAll(['bookId', 'title', 'author', 'savedAt']) &&
+        data.keys().hasOnly(['bookId', 'title', 'author', 'genreName', 'ebookUrl', 'coverUrl', 'source', 'publicDomainCandidate', 'digitalAccess', 'copies', 'savedAt']) &&
+        data.bookId is string && data.bookId == bookId && isValidId(data.bookId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 255 &&
+        data.author is string && data.author.size() >= 1 && data.author.size() <= 255 &&
+        (!('genreName' in data) || (data.genreName is string && data.genreName.size() <= 128)) &&
+        (!('ebookUrl' in data) || data.ebookUrl == null || (data.ebookUrl is string && data.ebookUrl.size() <= 500)) &&
+        (!('coverUrl' in data) || data.coverUrl == null || (data.coverUrl is string && data.coverUrl.size() <= 500)) &&
+        (!('source' in data) || (data.source is string && data.source.size() <= 120)) &&
+        (!('publicDomainCandidate' in data) || data.publicDomainCandidate is bool) &&
+        (!('digitalAccess' in data) || data.digitalAccess is bool) &&
+        (!('copies' in data) || (data.copies is int && data.copies >= 0 && data.copies <= 10000)) &&
+        data.savedAt is timestamp;
+    }
+
+    function isValidBook(data) {
+      return data.keys().hasAll(['title', 'author', 'copies', 'source', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'title', 'author', 'isbn', 'publishedYear', 'copies', 'availableCopies',
+          'genreId', 'genreName', 'description', 'ebookUrl', 'coverUrl', 'source',
+          'rightsStatus', 'publicDomainCandidate', 'digitalAccess', 'languages',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 255 &&
+        data.author is string && data.author.size() >= 1 && data.author.size() <= 255 &&
+        (!('isbn' in data) || data.isbn == null || (data.isbn is string && data.isbn.size() <= 32)) &&
+        (!('publishedYear' in data) || data.publishedYear == null || (data.publishedYear is int && data.publishedYear >= 0 && data.publishedYear <= 2100)) &&
+        data.copies is int && data.copies >= 0 && data.copies <= 10000 &&
+        (!('availableCopies' in data) || (data.availableCopies is int && data.availableCopies >= 0 && data.availableCopies <= 10000)) &&
+        (!('genreId' in data) || data.genreId == null || (data.genreId is string && data.genreId.size() <= 128)) &&
+        (!('genreName' in data) || data.genreName == null || (data.genreName is string && data.genreName.size() <= 128)) &&
+        (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 2000)) &&
+        (!('ebookUrl' in data) || data.ebookUrl == null || (data.ebookUrl is string && data.ebookUrl.size() <= 500)) &&
+        (!('coverUrl' in data) || data.coverUrl == null || (data.coverUrl is string && data.coverUrl.size() <= 500)) &&
+        data.source is string && data.source.size() >= 1 && data.source.size() <= 120 &&
+        (!('rightsStatus' in data) || (data.rightsStatus is string && data.rightsStatus.size() <= 64)) &&
+        (!('publicDomainCandidate' in data) || data.publicDomainCandidate is bool) &&
+        (!('digitalAccess' in data) || data.digitalAccess is bool) &&
+        (!('languages' in data) || (data.languages is list && data.languages.size() <= 20 && (data.languages.size() == 0 || data.languages[0] is string))) &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGenre(data) {
+      return data.keys().hasAll(['name', 'source', 'createdAt']) &&
+        data.keys().hasOnly(['name', 'description', 'source', 'createdAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 500)) &&
+        data.source is string && data.source.size() >= 1 && data.source.size() <= 64 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSpace(data) {
+      return data.keys().hasAll(['name', 'capacity', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'description', 'capacity', 'location', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 500)) &&
+        data.capacity is int && data.capacity >= 1 && data.capacity <= 500 &&
+        (!('location' in data) || data.location == null || (data.location is string && data.location.size() <= 160)) &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll(['userId', 'userName', 'spaceId', 'spaceName', 'startAt', 'endAt', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'userName', 'spaceId', 'spaceName', 'spaceLocation', 'startAt', 'endAt', 'purpose', 'status', 'createdAt', 'updatedAt']) &&
+        data.userId is string && isValidId(data.userId) &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120 &&
+        data.spaceId is string && isValidId(data.spaceId) &&
+        data.spaceName is string && data.spaceName.size() >= 1 && data.spaceName.size() <= 100 &&
+        (!('spaceLocation' in data) || data.spaceLocation == null || (data.spaceLocation is string && data.spaceLocation.size() <= 160)) &&
+        data.startAt is string && data.startAt.size() >= 10 && data.startAt.size() <= 64 &&
+        data.endAt is string && data.endAt.size() >= 10 && data.endAt.size() <= 64 &&
+        data.startAt < data.endAt &&
+        (!('purpose' in data) || data.purpose == null || (data.purpose is string && data.purpose.size() <= 500)) &&
+        data.status in ['PENDING', 'CONFIRMED', 'CANCELLED'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSpaceSlot(data) {
+      return data.keys().hasAll(['userId', 'spaceId', 'startAt', 'endAt', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'spaceId', 'startAt', 'endAt', 'status', 'createdAt', 'updatedAt']) &&
+        data.userId is string && isValidId(data.userId) &&
+        data.spaceId is string && isValidId(data.spaceId) &&
+        data.startAt is string && data.startAt.size() >= 10 && data.startAt.size() <= 64 &&
+        data.endAt is string && data.endAt.size() >= 10 && data.endAt.size() <= 64 &&
+        data.startAt < data.endAt &&
+        data.status in ['PENDING', 'CONFIRMED', 'CANCELLED'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBorrowRequest(data) {
+      return data.keys().hasAll(['userId', 'userName', 'bookId', 'bookTitle', 'bookAuthor', 'status', 'requestedAt', 'fineAmount', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'userId', 'userName', 'bookId', 'bookTitle', 'bookAuthor', 'bookSource',
+          'bookEbookUrl', 'status', 'requestedAt', 'dueDate', 'returnedAt', 'fineAmount', 'updatedAt'
+        ]) &&
+        data.userId is string && isValidId(data.userId) &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120 &&
+        data.bookId is string && isValidId(data.bookId) &&
+        data.bookTitle is string && data.bookTitle.size() >= 1 && data.bookTitle.size() <= 255 &&
+        data.bookAuthor is string && data.bookAuthor.size() >= 1 && data.bookAuthor.size() <= 255 &&
+        (!('bookSource' in data) || data.bookSource == null || (data.bookSource is string && data.bookSource.size() <= 120)) &&
+        (!('bookEbookUrl' in data) || data.bookEbookUrl == null || (data.bookEbookUrl is string && data.bookEbookUrl.size() <= 500)) &&
+        data.status in ['REQUESTED', 'APPROVED', 'REJECTED', 'BORROWED', 'RETURNED'] &&
+        data.requestedAt is timestamp &&
+        (!('dueDate' in data) || data.dueDate == null || (data.dueDate is string && data.dueDate.size() <= 64)) &&
+        (!('returnedAt' in data) || data.returnedAt == null || (data.returnedAt is string && data.returnedAt.size() <= 64)) &&
+        data.fineAmount is number && data.fineAmount >= 0 && data.fineAmount <= 1000000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data, reviewId) {
+      return data.keys().hasAll(['bookId', 'userId', 'userName', 'rating', 'comment', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['bookId', 'userId', 'userName', 'rating', 'comment', 'createdAt', 'updatedAt']) &&
+        data.bookId is string && isValidId(data.bookId) &&
+        data.userId is string && isValidId(data.userId) &&
+        reviewId == data.bookId + '__' + data.userId &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120 &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        data.comment is string && data.comment.size() <= 1200 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Read-only startup health probe
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Users (PII isolated to owner & librarian; no self-role escalation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isLibrarian());
+      allow list: if isLibrarian();
+      allow create: if isValidId(userId) && isSignedIn() && isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().role == 'PATRON' || isBootstrappedAdmin());
+      allow update: if isValidId(userId) && isSignedIn() &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isLibrarian() || (
+          isOwner(userId) &&
+          incoming().role == existing().role &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'updatedAt'])
+        ));
+      allow delete: if false;
+
+      // Synced personal reading list
+      match /readingList/{bookId} {
+        allow get: if isValidId(userId) && isValidId(bookId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(bookId) && isSignedIn() && isOwner(userId) &&
+          isValidReadingListItem(incoming(), bookId) &&
+          incoming().savedAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(bookId) && isSignedIn() && isOwner(userId);
+      }
+    }
+
+    // Books inventory (publicly readable; librarian-managed writes)
+    match /books/{bookId} {
+      allow get: if isValidId(bookId);
+      allow list: if true;
+      allow create: if isValidId(bookId) && isLibrarian() &&
+        isValidBook(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(bookId) && isLibrarian() &&
+        isValidBook(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'author', 'isbn', 'publishedYear', 'copies', 'availableCopies',
+          'genreId', 'genreName', 'description', 'ebookUrl', 'coverUrl',
+          'rightsStatus', 'publicDomainCandidate', 'digitalAccess', 'languages', 'updatedAt'
+        ]);
+      allow delete: if isValidId(bookId) && isLibrarian();
+    }
+
+    // Subject labels
+    match /genres/{genreId} {
+      allow get: if isValidId(genreId);
+      allow list: if true;
+      allow create: if isValidId(genreId) && isLibrarian() &&
+        isValidGenre(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(genreId) && isLibrarian() &&
+        isValidGenre(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description']);
+      allow delete: if isValidId(genreId) && isLibrarian();
+    }
+
+    // Study spaces
+    match /spaces/{spaceId} {
+      allow get: if isValidId(spaceId);
+      allow list: if true;
+      allow create: if isValidId(spaceId) && isLibrarian() &&
+        isValidSpace(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(spaceId) && isLibrarian() &&
+        isValidSpace(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'capacity', 'location', 'isActive', 'updatedAt']);
+      allow delete: if isValidId(spaceId) && isLibrarian();
+    }
+
+    // Study-space bookings (atomic sync with /spaceSlots/{bookingId})
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isSignedIn() && (isOwner(existing().userId) || isLibrarian());
+      allow list: if isSignedIn() && (isLibrarian() || existing().userId == request.auth.uid);
+      allow create: if isValidId(bookingId) && isSignedIn() &&
+        isValidBooking(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'CONFIRMED' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/spaces/$(incoming().spaceId)) &&
+        get(/databases/$(database)/documents/spaces/$(incoming().spaceId)).data.isActive == true &&
+        existsAfter(/databases/$(database)/documents/spaceSlots/$(bookingId)) &&
+        getAfter(/databases/$(database)/documents/spaceSlots/$(bookingId)).data.status == 'CONFIRMED';
+      allow update: if isValidId(bookingId) && isSignedIn() &&
+        isValidBooking(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().spaceId == existing().spaceId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        existing().status != 'CANCELLED' &&
+        (
+          (isLibrarian() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          (isOwner(existing().userId) && incoming().status == 'CANCELLED' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        ) &&
+        getAfter(/databases/$(database)/documents/spaceSlots/$(bookingId)).data.status == incoming().status;
+      allow delete: if false;
+    }
+
+    // Public-to-members active time-slot locks (no PII; atomic sync with /bookings/{bookingId})
+    match /spaceSlots/{bookingId} {
+      allow get: if isValidId(bookingId) && isSignedIn() && existing().status in ['PENDING', 'CONFIRMED'];
+      allow list: if isSignedIn() && existing().status in ['PENDING', 'CONFIRMED'];
+      allow create: if isValidId(bookingId) && isSignedIn() &&
+        isValidSpaceSlot(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'CONFIRMED' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/bookings/$(bookingId));
+      allow update: if isValidId(bookingId) && isSignedIn() &&
+        isValidSpaceSlot(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().spaceId == existing().spaceId &&
+        incoming().startAt == existing().startAt &&
+        incoming().endAt == existing().endAt &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        existing().status != 'CANCELLED' &&
+        (isLibrarian() || (isOwner(existing().userId) && incoming().status == 'CANCELLED')) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        getAfter(/databases/$(database)/documents/bookings/$(bookingId)).data.status == incoming().status;
+      allow delete: if false;
+    }
+
+    // Borrow / Access Requests
+    match /borrowRequests/{requestId} {
+      allow get: if isValidId(requestId) && isSignedIn() && (isOwner(existing().userId) || isLibrarian());
+      allow list: if isSignedIn() && (isLibrarian() || existing().userId == request.auth.uid);
+      allow create: if isValidId(requestId) && isSignedIn() &&
+        isValidBorrowRequest(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'REQUESTED' &&
+        incoming().fineAmount == 0 &&
+        (!('dueDate' in incoming()) || incoming().dueDate == null) &&
+        (!('returnedAt' in incoming()) || incoming().returnedAt == null) &&
+        incoming().requestedAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId) && isLibrarian() &&
+        isValidBorrowRequest(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().bookId == existing().bookId &&
+        incoming().requestedAt == existing().requestedAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'dueDate', 'returnedAt', 'fineAmount', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Book Reviews & Ratings (1 per user per book)
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId);
+      allow list: if true;
+      allow create: if isValidId(reviewId) && isSignedIn() &&
+        isValidReview(incoming(), reviewId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(reviewId) && isSignedIn() &&
+        isValidReview(incoming(), reviewId) &&
+        isOwner(existing().userId) &&
+        incoming().userId == existing().userId &&
+        incoming().bookId == existing().bookId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['userName', 'rating', 'comment', 'updatedAt']);
+      allow delete: if isValidId(reviewId) && isSignedIn() && (isOwner(existing().userId) || isLibrarian());
+    }
+  }
+}

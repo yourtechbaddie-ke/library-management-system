@@ -9,7 +9,8 @@
     "start:prod": "node dist/main.js",
     "test": "jest --runInBand",
     "test:e2e": "jest --config ./jest-e2e.config.js --runInBand",
-    "bootstrap:librarian": "ts-node scripts/bootstrap-librarian.ts"
+    "bootstrap:librarian": "ts-node scripts/bootstrap-librarian.ts",
+    "ingest:books": "ts-node scripts/ingest-public-domain.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.12",

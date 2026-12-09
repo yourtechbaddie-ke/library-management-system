@@ -12,7 +12,7 @@ export class GenresService {
 
   async findAll() {
     const [live, local] = await Promise.all([
-      this.catalog.search('', 1),
+      this.catalog.search('', 1).catch(() => ({ data: [] as Array<{ subjects: string[] }> })),
       this.firebase.db.collection('genres').orderBy('name').get(),
     ]);
     const subjects = new Map<string, { id: string; name: string; source: string }>();

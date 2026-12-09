@@ -24,11 +24,15 @@ export class BookingsService {
     await this.firebase.db.runTransaction(async (tx) => {
       const space = await tx.get(spaceRef);
       if (!space.exists || !space.data()?.isActive) throw new NotFoundException('Space not found or inactive');
-      const query = bookings.where('spaceId', '==', dto.spaceId)
-        .where('status', 'in', [BookingStatus.PENDING, BookingStatus.CONFIRMED])
-        .where('startAt', '<', endAt.toISOString()).where('endAt', '>', startAt.toISOString());
+      const query = bookings
+        .where('spaceId', '==', dto.spaceId)
+        .where('status', 'in', [BookingStatus.PENDING, BookingStatus.CONFIRMED]);
       const conflicts = await tx.get(query);
-      if (conflicts.docs.some((doc) => intervalsOverlap(startAt.toISOString(), endAt.toISOString(), doc.data().startAt, doc.data().endAt))) {
+      if (
+        conflicts.docs.some((doc) =>
+          intervalsOverlap(startAt.toISOString(), endAt.toISOString(), doc.data().startAt, doc.data().endAt),
+        )
+      ) {
         throw new ConflictException('The requested space is already booked for this time');
       }
       tx.create(bookingRef, {

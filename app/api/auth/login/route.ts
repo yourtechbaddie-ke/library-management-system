@@ -1,40 +1,36 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { API_ORIGIN } from '../../../lib/server-api';
-import { hasUntrustedOrigin } from '../../../lib/request-security';
+import { syncOrGetUserProfile, toErrorResponse } from '../../../lib/backend-service';
+import { firebaseSignInWithPassword } from '../../../lib/firebase-rest';
+import {
+  buildSessionCookieConfig,
+  hasUntrustedOrigin,
+  SESSION_COOKIE_NAME,
+} from '../../../lib/request-security';
 
-const COOKIE = 'midnight_library_session';
+export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
-  if (hasUntrustedOrigin(request)) return NextResponse.json({ message: 'Cross-origin request rejected.' }, { status: 403 });
+  if (hasUntrustedOrigin(request)) {
+    return NextResponse.json({ message: 'Cross-origin request rejected.' }, { status: 403 });
+  }
   try {
-    const credentials = await request.json();
-    const upstream = await fetch(`${API_ORIGIN}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(credentials),
-      cache: 'no-store',
-    });
-    const data = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) {
-      return NextResponse.json(
-        { message: Array.isArray(data.message) ? data.message.join(', ') : data.message || 'Sign in failed.' },
-        { status: upstream.status },
-      );
-    }
-    if (!data.access_token || !data.user) {
-      return NextResponse.json({ message: 'The authentication service returned an invalid response.' }, { status: 502 });
+    const body = (await request.json().catch(() => null)) as
+      | { email?: string; password?: string }
+      | null;
+    const email = body?.email?.trim();
+    const password = body?.password;
+    if (!email || !password) {
+      return NextResponse.json({ message: 'Email and password are required.' }, { status: 400 });
     }
 
-    const response = NextResponse.json({ user: data.user });
-    response.cookies.set(COOKIE, data.access_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 60 * 60 * 24,
-    });
+    const { idToken } = await firebaseSignInWithPassword(email, password);
+    const user = await syncOrGetUserProfile(idToken);
+
+    const response = NextResponse.json({ user, access_token: idToken });
+    response.cookies.set(SESSION_COOKIE_NAME, idToken, buildSessionCookieConfig(request));
     return response;
-  } catch {
-    return NextResponse.json({ message: 'The library service is temporarily unavailable. Please try again.' }, { status: 503 });
+  } catch (cause) {
+    const err = toErrorResponse(cause, 'Sign in failed.');
+    return NextResponse.json({ message: err.message }, { status: err.status });
   }
 }

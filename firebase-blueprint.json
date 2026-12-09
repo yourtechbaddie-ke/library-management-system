@@ -1,0 +1,198 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated library member account and role metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["PATRON", "LIBRARIAN"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "role", "createdAt", "updatedAt"]
+    },
+    "BookInventory": {
+      "title": "BookInventory",
+      "description": "Librarian-managed physical or local catalogue book stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "isbn": { "type": "string", "maxLength": 32 },
+        "publishedYear": { "type": "integer" },
+        "copies": { "type": "integer" },
+        "availableCopies": { "type": "integer" },
+        "genreId": { "type": "string", "maxLength": 128 },
+        "genreName": { "type": "string", "maxLength": 128 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "ebookUrl": { "type": "string", "maxLength": 500 },
+        "coverUrl": { "type": "string", "maxLength": 500 },
+        "source": { "type": "string", "maxLength": 120 },
+        "rightsStatus": { "type": "string", "maxLength": 64 },
+        "publicDomainCandidate": { "type": "boolean" },
+        "digitalAccess": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "author", "copies", "source", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Genre": {
+      "title": "Genre",
+      "description": "Library subject or genre collection label.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "source": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "source", "createdAt"]
+    },
+    "Space": {
+      "title": "Space",
+      "description": "Reservable study room or reading desk.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 500 },
+        "capacity": { "type": "integer" },
+        "location": { "type": "string", "maxLength": 160 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "capacity", "isActive", "createdAt", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Member study-space reservation record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "spaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "spaceName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "spaceLocation": { "type": "string", "maxLength": 160 },
+        "startAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "endAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "purpose": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["PENDING", "CONFIRMED", "CANCELLED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "spaceId", "spaceName", "startAt", "endAt", "status", "createdAt", "updatedAt"]
+    },
+    "SpaceSlot": {
+      "title": "SpaceSlot",
+      "description": "Publicly queryable active time-slot lock (without member PII) for conflict prevention.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "spaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "startAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "endAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["PENDING", "CONFIRMED", "CANCELLED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "spaceId", "startAt", "endAt", "status", "createdAt", "updatedAt"]
+    },
+    "BorrowRequest": {
+      "title": "BorrowRequest",
+      "description": "Member book access/borrow request and librarian status lifecycle.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "bookId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookTitle": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "bookAuthor": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "bookSource": { "type": "string", "maxLength": 120 },
+        "bookEbookUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["REQUESTED", "APPROVED", "REJECTED", "BORROWED", "RETURNED"] },
+        "requestedAt": { "type": "string", "format": "date-time" },
+        "dueDate": { "type": "string", "format": "date-time" },
+        "returnedAt": { "type": "string", "format": "date-time" },
+        "fineAmount": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "bookId", "bookTitle", "bookAuthor", "status", "requestedAt", "fineAmount", "updatedAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Member star rating and optional comment for a book (one per member and book).",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string", "maxLength": 1200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookId", "userId", "userName", "rating", "comment", "createdAt", "updatedAt"]
+    },
+    "ReadingListItem": {
+      "title": "ReadingListItem",
+      "description": "Saved book in a member's personal reading list.",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "genreName": { "type": "string", "maxLength": 128 },
+        "ebookUrl": { "type": "string", "maxLength": 500 },
+        "coverUrl": { "type": "string", "maxLength": 500 },
+        "source": { "type": "string", "maxLength": 120 },
+        "publicDomainCandidate": { "type": "boolean" },
+        "digitalAccess": { "type": "boolean" },
+        "copies": { "type": "integer" },
+        "savedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookId", "title", "author", "savedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private library member profiles and roles."
+    },
+    "/users/{userId}/readingList/{bookId}": {
+      "schema": { "$ref": "#/entities/ReadingListItem" },
+      "description": "Synced personal reading list items for an authenticated member."
+    },
+    "/books/{bookId}": {
+      "schema": { "$ref": "#/entities/BookInventory" },
+      "description": "Librarian-managed book inventory records."
+    },
+    "/genres/{genreId}": {
+      "schema": { "$ref": "#/entities/Genre" },
+      "description": "Library subject labels."
+    },
+    "/spaces/{spaceId}": {
+      "schema": { "$ref": "#/entities/Space" },
+      "description": "Reservable study spaces."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Member study-space booking records."
+    },
+    "/spaceSlots/{bookingId}": {
+      "schema": { "$ref": "#/entities/SpaceSlot" },
+      "description": "Active time-slot reservations without member PII for transactional overlap validation."
+    },
+    "/borrowRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/BorrowRequest" },
+      "description": "Member book access and borrow lifecycle requests."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Book reviews and star ratings keyed by {bookId}__{userId}."
+    }
+  }
+}
