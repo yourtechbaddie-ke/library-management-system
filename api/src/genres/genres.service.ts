@@ -42,7 +42,7 @@ export class GenresService {
   async update(id: string, dto: UpdateGenreDto) {
     const ref = this.firebase.db.collection('genres').doc(id);
     if (!(await ref.get()).exists) throw new NotFoundException('Genre not found');
-    await ref.update(dto);
+    await ref.update({ ...dto });
     return { id, ...(await ref.get()).data() };
   }
 
