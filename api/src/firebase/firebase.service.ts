@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { applicationDefault, cert, getApp, getApps, initializeApp } from 'firebase-admin/app';
+import { applicationDefault, cert, getApps, initializeApp } from 'firebase-admin/app';
 import { Firestore, getFirestore } from 'firebase-admin/firestore';
 
 @Injectable()
@@ -8,7 +8,10 @@ export class FirebaseService {
 
   get db(): Firestore {
     if (this.firestore) return this.firestore;
-    const projectId = process.env.FIREBASE_PROJECT_ID || process.env.GCLOUD_PROJECT || 'demo-library';
+    const projectId = process.env.FIREBASE_PROJECT_ID || process.env.GCLOUD_PROJECT ||
+      (process.env.FIRESTORE_EMULATOR_HOST ? 'demo-library' : undefined);
+    if (!projectId) throw new Error('FIREBASE_PROJECT_ID must be configured before using Firestore.');
+
     const appName = 'midnight-library-api';
     const existing = getApps().find((app) => app.name === appName);
     if (existing) {
