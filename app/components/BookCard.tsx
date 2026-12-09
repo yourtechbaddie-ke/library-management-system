@@ -11,22 +11,22 @@ export function BookCard({ book }: { book: Book }) {
 
   return (
     <article className="book-card">
-      <div className={\`book-cover \${coverVariant}\`}>
+      <div className={`book-cover ${coverVariant}`}>
         <span className="cover-kicker">MIDNIGHT LIBRARY</span>
         <strong>{book.title}</strong>
         <span className="cover-author">{book.author}</span>
         <button
           type="button"
           className={saved ? 'cover-save saved' : 'cover-save'}
-          aria-label={saved ? \`Remove \${book.title} from reading list\` : \`Save \${book.title} to reading list\`}
+          aria-label={saved ? `Remove ${book.title} from reading list` : `Save ${book.title} to reading list`}
           onClick={() => toggle(book)}
         >{saved ? '♥' : '♡'}</button>
       </div>
       <div className="book-card-meta">
         <span className="eyebrow">{book.genre?.name || 'Library collection'}</span>
-        <h3><Link href={\`/books/\${book.id}\`}>{book.title}</Link></h3>
+        <h3><Link href={`/books/${book.id}`}>{book.title}</Link></h3>
         <p>{book.author}</p>
-        <div className="book-card-foot"><span>{book.publishedYear}</span><span>{book.copies > 0 ? \`\${book.copies} copies\` : 'Currently unavailable'}</span></div>
+        <div className="book-card-foot"><span>{book.publishedYear}</span><span>{book.copies > 0 ? `${book.copies} copies` : 'Currently unavailable'}</span></div>
       </div>
     </article>
   );
