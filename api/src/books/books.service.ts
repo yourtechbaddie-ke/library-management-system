@@ -1,8 +1,10 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { BorrowStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookDto } from './dto/create-book.dto';
 import { UpdateBookDto } from './dto/update-book.dto';
+
+const ACTIVE_BORROW_STATUSES = [BorrowStatus.REQUESTED, BorrowStatus.APPROVED, BorrowStatus.BORROWED];
 
 @Injectable()
 export class BooksService {
@@ -10,7 +12,8 @@ export class BooksService {
 
   async create(dto: CreateBookDto) {
     try {
-      return await this.prisma.book.create({ data: dto, include: { genre: true } });
+      const book = await this.prisma.book.create({ data: dto, include: { genre: true } });
+      return { ...book, availableCopies: book.copies };
     } catch (e) {
       this.handleError(e);
     }
@@ -25,6 +28,7 @@ export class BooksService {
       where.OR = [
         { title: { contains: search, mode: 'insensitive' } },
         { author: { contains: search, mode: 'insensitive' } },
+        { isbn: { contains: search, mode: 'insensitive' } },
       ];
     }
 
@@ -34,27 +38,47 @@ export class BooksService {
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { id: 'asc' },
-        include: { genre: true },
+        include: {
+          genre: true,
+          borrowRequests: {
+            where: { status: { in: ACTIVE_BORROW_STATUSES } },
+            select: { id: true },
+          },
+        },
       }),
       this.prisma.book.count({ where }),
     ]);
 
     return {
-      data,
+      data: data.map(({ borrowRequests, ...book }) => ({
+        ...book,
+        availableCopies: Math.max(0, book.copies - borrowRequests.length),
+      })),
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
     };
   }
 
   async findOne(id: number) {
-    const book = await this.prisma.book.findUnique({ where: { id }, include: { genre: true } });
-    if (!book) throw new NotFoundException(`Book ${id} not found`);
-    return book;
+    const book = await this.prisma.book.findUnique({
+      where: { id },
+      include: {
+        genre: true,
+        borrowRequests: {
+          where: { status: { in: ACTIVE_BORROW_STATUSES } },
+          select: { id: true },
+        },
+      },
+    });
+    if (!book) throw new NotFoundException(\`Book \${id} not found\`);
+    const { borrowRequests, ...details } = book;
+    return { ...details, availableCopies: Math.max(0, book.copies - borrowRequests.length) };
   }
 
   async update(id: number, dto: UpdateBookDto) {
     await this.findOne(id);
     try {
-      return await this.prisma.book.update({ where: { id }, data: dto, include: { genre: true } });
+      const book = await this.prisma.book.update({ where: { id }, data: dto, include: { genre: true } });
+      return { ...book, availableCopies: book.copies };
     } catch (e) {
       this.handleError(e);
     }
@@ -72,7 +96,7 @@ export class BooksService {
   private handleError(e: unknown): never {
     if (e instanceof Prisma.PrismaClientKnownRequestError) {
       if (e.code === 'P2002') throw new ConflictException('A book with this ISBN already exists');
-      if (e.code === 'P2003') throw new NotFoundException('Genre does not exist');
+      if (e.code === 'P2003') throw new ConflictException('This book cannot be removed or changed while related records exist');
     }
     throw e;
   }
