@@ -17,7 +17,7 @@ export function ReviewForm({ bookId, onSaved }: { bookId: number; onSaved: (revi
     setBusy(true);
     setMessage('');
     try {
-      const review = await apiFetch<Review>(\`/reviews/book/\${bookId}\`, {
+      const review = await apiFetch<Review>(`/reviews/book/${bookId}`, {
         method: 'POST',
         body: JSON.stringify({ rating, comment: comment.trim() || undefined }),
       });
