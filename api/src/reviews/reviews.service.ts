@@ -8,7 +8,7 @@ export class ReviewsService {
   constructor(private readonly firebase: FirebaseService, private readonly catalog: GutendexService) {}
 
   private async assertBookExists(bookId: string) {
-    const live = await this.catalog.findById(bookId);
+    const live = await this.catalog.findById(bookId).catch(() => null);
     if (live) return live;
     const local = await this.firebase.db.collection('books').doc(bookId).get();
     if (!local.exists) throw new NotFoundException('Book not found');
