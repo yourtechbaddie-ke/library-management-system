@@ -30,6 +30,7 @@ jobs:
         with:
           node-version: 24
       - run: npm install
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
       - run: npm test
       - run: npx firebase emulators:exec --project demo-library --only firestore "npm run test:e2e"
