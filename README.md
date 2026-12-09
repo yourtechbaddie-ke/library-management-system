@@ -56,7 +56,7 @@ The root Next.js App Router application is the only official frontend. The Vite 
 - `client/` — preserved Vite weekly assignment implementation; not deployed as a second official frontend.
 - `assignments/week-1/` through `assignments/week-5/` — protected earlier assignment evidence.
 - `assignments/week-6/capstone-submission/` — Week 6 capstone submission documents and evidence.
-- `SYSTEM_DESIGN.md` — system architecture, data model, security and workflows.
+- `SYSTEM_DESIGN.md` — system architecture, data model, security and workflows.\n- `BOOK_RIGHTS.md` — real published book examples and rights-screening notes.
 - `DEPLOYMENT.md` — Firebase, API and Vercel configuration and release checklist.
 - `CONTRIBUTIONS.md` — individual contribution record.
 - `DEMO_SCRIPT.md` — 5–7 minute walkthrough.
