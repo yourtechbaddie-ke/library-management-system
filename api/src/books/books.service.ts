@@ -10,18 +10,21 @@ export class BooksService {
 
   async findAll(params: { genreId?: string; search?: string; page: number; limit: number }) {
     const live = await this.catalog.search(params.search ?? '', params.page, params.genreId);
-    const localSnapshot = await this.firebase.db.collection('books').orderBy('title').get();
-    const local = localSnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }))
+    const localSnapshot = params.page === 1
+      ? await this.firebase.db.collection('books').orderBy('title').get()
+      : null;
+    const local = (localSnapshot?.docs ?? []).map((doc) => ({ id: doc.id, ...doc.data() }))
       .filter((book: any) => !params.search || [book.title, book.author, book.isbn].join(' ').toLowerCase().includes(params.search.toLowerCase()))
       .filter((book: any) => !params.genreId || book.genreId === params.genreId);
+    const total = live.meta.total + local.length;
     return {
       data: [...live.data, ...local].slice(0, params.limit),
-      meta: { ...live.meta, total: live.meta.total + local.length, source: 'Project Gutenberg live catalogue plus librarian-managed records' },
+      meta: { ...live.meta, total, totalPages: Math.ceil(total / params.limit), source: 'Project Gutenberg live catalogue plus librarian-managed records' },
     };
   }
 
   async findOne(id: string) {
-    const live = await this.catalog.findById(id);
+    const live = await this.catalog.findById(id).catch(() => null);
     if (live) return live;
     const doc = await this.firebase.db.collection('books').doc(id).get();
     if (!doc.exists) throw new NotFoundException('Book not found');
