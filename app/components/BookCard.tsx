@@ -26,7 +26,7 @@ export function BookCard({ book }: { book: Book }) {
         <span className="eyebrow">{book.genre?.name || 'Library collection'}</span>
         <h3><Link href={`/books/${book.id}`}>{book.title}</Link></h3>
         <p>{book.author}</p>
-        <div className="book-card-foot"><span>{book.publishedYear}</span><span>{book.copies > 0 ? `${book.copies} copies` : 'Currently unavailable'}</span></div>
+        <div className="book-card-foot"><span>{book.publishedYear}</span><span>{book.availableCopies > 0 ? `${book.availableCopies} available` : 'Currently unavailable'}</span></div>
       </div>
     </article>
   );
