@@ -26,7 +26,7 @@ export function CatalogExplorer({ books, genres, error }: { books: Book[]; genre
       </section>
       <section className="stats-row" aria-label="Library statistics">
         <article className="stat-card"><small>BOOKS IN THE COLLECTION</small><strong>{books.length}</strong><span>Stories waiting to be found</span></article>
-        <article className="stat-card"><small>AVAILABLE COPIES</small><strong>{books.reduce((total, book) => total + Math.max(0, Number(book.copies || 0)), 0)}</strong><span>Ready for their next reader</span></article>
+        <article className="stat-card"><small>AVAILABLE COPIES</small><strong>{books.reduce((total, book) => total + Math.max(0, Number(book.availableCopies || 0)), 0)}</strong><span>Ready for their next reader</span></article>
         <article className="stat-card"><small>GENRE COLLECTIONS</small><strong>{genres.length}</strong><span>Different worlds to explore</span></article>
       </section>
       <section>
