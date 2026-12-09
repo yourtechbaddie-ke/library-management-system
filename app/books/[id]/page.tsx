@@ -13,8 +13,8 @@ export default async function BookDetailPage({ params }: { params: Promise<{ id:
   }
 
   try {
-    const book = await apiServerRequest<Book>(\`/api/books/\${id}\`);
-    const initialReviews = await apiServerRequest<ReviewResponse>(\`/api/reviews/book/\${id}\`).catch(() => ({
+    const book = await apiServerRequest<Book>(`/api/books/${id}`);
+    const initialReviews = await apiServerRequest<ReviewResponse>(`/api/reviews/book/${id}`).catch(() => ({
       data: [],
       summary: { averageRating: 0, totalReviews: 0 },
     }));
