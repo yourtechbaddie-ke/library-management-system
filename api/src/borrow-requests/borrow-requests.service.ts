@@ -32,19 +32,26 @@ export class BorrowRequestsService {
     const requestRefs = dto.bookIds.map(() => requests.doc());
     await db.runTransaction(async (tx) => {
       const bookSnapshots = await Promise.all(refs.map((ref) => tx.get(ref)));
-      const activeSnapshots = await Promise.all(dto.bookIds.map((bookId) =>
-        tx.get(requests.where('userId', '==', userId).where('bookId', '==', bookId)
-          .where('status', 'in', ACTIVE_BORROW_STATUSES).limit(1))));
-      if (activeSnapshots.some((snapshot) => !snapshot.empty)) {
+      const [duplicateSnapshots, inventorySnapshots] = await Promise.all([
+        Promise.all(dto.bookIds.map((bookId) =>
+          tx.get(requests.where('userId', '==', userId).where('bookId', '==', bookId)
+            .where('status', 'in', ACTIVE_BORROW_STATUSES).limit(1)))),
+        Promise.all(dto.bookIds.map((bookId) =>
+          tx.get(requests.where('bookId', '==', bookId).where('status', 'in', ACTIVE_BORROW_STATUSES)))),
+      ]);
+      if (duplicateSnapshots.some((snapshot) => !snapshot.empty)) {
         throw new BadRequestException('You already have an active request for one of these books.');
       }
       for (let index = 0; index < dto.bookIds.length; index++) {
         const book = books[index]!;
+        if (!book.digitalAccess && inventorySnapshots[index].size >= Number(book.copies ?? 1)) {
+          throw new BadRequestException('No copies of "' + book.title + '" are currently available.');
+        }
         if (!bookSnapshots[index].exists) {
           tx.create(refs[index], {
             title: book.title, author: book.author, source: book.source, sourceId: book.sourceId,
             ebookUrl: book.ebookUrl, fullTextUrl: book.fullTextUrl, rightsStatus: book.rightsStatus,
-            publicDomainCandidate: book.publicDomainCandidate, digitalAccess: true,
+            publicDomainCandidate: book.publicDomainCandidate, digitalAccess: book.digitalAccess ?? false,
             createdAt: new Date().toISOString(),
           });
         }
