@@ -1,37 +1,35 @@
-import { PrismaService } from '../prisma/prisma.service';
-import { BooksService } from './books.service';
+import { GutendexService } from '../catalog/gutendex.service';
 
-describe('BooksService availability', () => {
-  let service: BooksService;
-  let prisma: any;
+describe('live public-domain catalogue provider', () => {
+  const originalFetch = global.fetch;
+  afterEach(() => { global.fetch = originalFetch; });
 
-  beforeEach(() => {
-    prisma = {
-      $transaction: jest.fn().mockResolvedValue([
-        [
-          { id: 1, title: 'Dune', copies: 3, borrowRequests: [{ id: 1 }, { id: 2 }], genre: { id: 1, name: 'Science Fiction' } },
-          { id: 2, title: 'Clean Code', copies: 2, borrowRequests: [], genre: { id: 2, name: 'Technology' } },
+  it('maps a real catalogue response and only exposes conservative public-domain candidates', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        count: 2, next: null, previous: null,
+        results: [
+          { id: 1342, title: 'Pride and Prejudice', authors: [{ name: 'Austen, Jane', birth_year: 1775, death_year: 1817 }], subjects: ['Love stories'], copyright: false, formats: { 'text/html': 'https://www.gutenberg.org/ebooks/1342.html' }, download_count: 100 },
+          { id: 9999, title: 'Unverified translation', authors: [{ name: 'Unknown, Author', death_year: null }], subjects: [], copyright: false, formats: {} },
         ],
-        2,
-      ]),
-      book: { findUnique: jest.fn() },
-    };
-    service = new BooksService(prisma as PrismaService);
+      }),
+    }) as unknown as typeof fetch;
+
+    const result = await new GutendexService().search('pride', 1);
+    expect(result.data).toHaveLength(1);
+    expect(result.data[0]).toMatchObject({
+      id: 'gutenberg-1342',
+      title: 'Pride and Prejudice',
+      author: 'Austen, Jane',
+      publicDomainCandidate: true,
+      source: 'Project Gutenberg',
+    });
+    expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toContain('copyright=false');
   });
 
-  it('calculates available copies from active borrow requests', async () => {
-    const result = await service.findAll({ page: 1, limit: 10 });
-    expect(result.data[0].availableCopies).toBe(1);
-    expect(result.data[1].availableCopies).toBe(2);
-    expect(result.data[0]).not.toHaveProperty('borrowRequests');
-  });
-
-  it('never reports negative availability', async () => {
-    prisma.$transaction.mockResolvedValue([
-      [{ id: 1, title: 'Dune', copies: 1, borrowRequests: [{ id: 1 }, { id: 2 }], genre: { id: 1, name: 'Science Fiction' } }],
-      1,
-    ]);
-    const result = await service.findAll({ page: 1, limit: 10 });
-    expect(result.data[0].availableCopies).toBe(0);
+  it('fails clearly rather than inventing or returning sample books when the live source is unavailable', async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error('network unavailable')) as unknown as typeof fetch;
+    await expect(new GutendexService().search('', 1)).rejects.toThrow('live public-domain book catalogue');
   });
 });
