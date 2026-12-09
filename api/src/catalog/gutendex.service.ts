@@ -20,9 +20,6 @@ export class GutendexService {
       book.copyright === false &&
       authors.length > 0 &&
       authors.every((author) => typeof author.death_year === 'number' && author.death_year <= 1975);
-    const formats = book.formats ?? {};
-    const textUrl = formats['text/html; charset=utf-8'] || formats['text/html'] ||
-      formats['text/plain; charset=utf-8'] || formats['text/plain'] || null;
     const subjects = book.subjects ?? [];
     const genre = subjects[0] || 'Public-domain classics';
     return {
@@ -38,7 +35,7 @@ export class GutendexService {
       languages: book.languages ?? [],
       downloadCount: book.download_count ?? 0,
       coverUrl: null,
-      fullTextUrl: conservativePublicDomainCandidate ? textUrl : null,
+      fullTextUrl: conservativePublicDomainCandidate ? 'https://www.gutenberg.org/ebooks/' + book.id : null,
       ebookUrl: 'https://www.gutenberg.org/ebooks/' + book.id,
       rightsStatus: conservativePublicDomainCandidate ? 'PUBLIC_DOMAIN_CANDIDATE' : 'RIGHTS_REQUIRE_REVIEW',
       publicDomainCandidate: conservativePublicDomainCandidate,
