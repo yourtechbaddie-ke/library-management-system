@@ -29,7 +29,7 @@ Project Gutenberg itself states that readers outside the United States must chec
 
 ## Sources
 
-- Kenya Copyright Act, section 23: https://kenyalaw.org/akn/ke/act/2001/12/eng%402022-12-31
+- Kenya Copyright Act, section 23: https://new.kenyalaw.org/akn/ke/act/2001/12/eng%402019-10-02/source.pdf#page=17
 - Project Gutenberg, Pride and Prejudice: https://www.gutenberg.org/ebooks/1342
 - Project Gutenberg, Frankenstein: https://www.gutenberg.org/ebooks/84
 - Project Gutenberg, Alice's Adventures in Wonderland: https://www.gutenberg.org/ebooks/11
