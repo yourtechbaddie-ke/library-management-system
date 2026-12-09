@@ -28,10 +28,15 @@ export async function POST(request: NextRequest) {
     });
     const loginData = await login.json().catch(() => ({}));
     if (!login.ok || !loginData.access_token || !loginData.user) {
-      return NextResponse.json({ registered: true, user: registeredData, message: 'Account created. Please sign in to continue.' });
+      return NextResponse.json({
+        registered: true,
+        authenticated: false,
+        user: registeredData,
+        message: 'Your account was created. Please sign in to continue.',
+      });
     }
 
-    const response = NextResponse.json({ registered: true, user: loginData.user });
+    const response = NextResponse.json({ registered: true, authenticated: true, user: loginData.user });
     response.cookies.set(COOKIE, loginData.access_token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
