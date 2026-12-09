@@ -11,7 +11,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   if (!headers.has('Accept')) headers.set('Accept', 'application/json');
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
 
-  const response = await fetch(\`/api/backend/\${cleanPath}\`, {
+  const response = await fetch(`/api/backend/${cleanPath}`, {
     ...init,
     headers,
     cache: 'no-store',
@@ -20,7 +20,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   if (!response.ok) {
     const message = data?.message;
     throw new ApiError(
-      Array.isArray(message) ? message.join(', ') : message || \`Request failed (\${response.status})\`,
+      Array.isArray(message) ? message.join(', ') : message || `Request failed (${response.status})`,
       response.status,
     );
   }
