@@ -59,11 +59,13 @@ export class BorrowRequestsService {
     const result = await this.firebase.db.collection('borrowRequests').orderBy('requestedAt', 'desc').get();
     return Promise.all(result.docs.map(async (doc) => {
       const data = doc.data();
-      const [user, book] = await Promise.all([
+      const [user, liveBook] = await Promise.all([
         this.firebase.db.collection('users').doc(data.userId).get(),
-        this.catalog.findById(data.bookId),
+        this.catalog.findById(data.bookId).catch(() => null),
       ]);
       const member = user.data();
+      const localBook = liveBook ? null : await this.firebase.db.collection('books').doc(data.bookId).get();
+      const book = liveBook || (localBook?.exists ? { id: localBook.id, ...localBook.data() } : null);
       return { id: doc.id, ...data, user: member ? { id: user.id, name: member.name, email: member.email } : null, book };
     }));
   }
