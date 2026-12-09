@@ -1,4 +1,5 @@
 import { PrismaClient, Role } from '@prisma/client';
+import { hash } from 'bcrypt';
 const prisma = new PrismaClient();
 const genres = [
   { name: 'Fiction', description: 'Novels and short stories' },
@@ -36,6 +37,32 @@ async function main() {
   }
   const librarian = await prisma.user.upsert({ where: { email: 'librarian@example.com' }, update: { name: 'Lena Librarian', role: Role.LIBRARIAN }, create: { email: 'librarian@example.com', name: 'Lena Librarian', role: Role.LIBRARIAN } });
   const patron = await prisma.user.upsert({ where: { email: 'patron@example.com' }, update: { name: 'Pat Patron', role: Role.PATRON }, create: { email: 'patron@example.com', name: 'Pat Patron', role: Role.PATRON } });
+
+  // Optional first-librarian bootstrap. Existing password hashes are preserved.
+  // Set INITIAL_LIBRARIAN_EMAIL for an existing account; provide
+  // INITIAL_LIBRARIAN_PASSWORD only when that account has no password hash yet.
+  const bootstrapEmail = process.env.INITIAL_LIBRARIAN_EMAIL?.trim().toLowerCase();
+  const bootstrapPassword = process.env.INITIAL_LIBRARIAN_PASSWORD;
+  if (bootstrapEmail) {
+    const existing = await prisma.user.findUnique({ where: { email: bootstrapEmail } });
+    if (existing?.passwordHash) {
+      await prisma.user.update({ where: { email: bootstrapEmail }, data: { role: Role.LIBRARIAN } });
+    } else if (bootstrapPassword) {
+      const passwordHash = await hash(bootstrapPassword, 12);
+      await prisma.user.upsert({
+        where: { email: bootstrapEmail },
+        update: { role: Role.LIBRARIAN, passwordHash },
+        create: {
+          email: bootstrapEmail,
+          name: process.env.INITIAL_LIBRARIAN_NAME?.trim() || 'Library Administrator',
+          role: Role.LIBRARIAN,
+          passwordHash,
+        },
+      });
+    } else {
+      console.warn('Librarian bootstrap skipped: provide INITIAL_LIBRARIAN_PASSWORD for an account without a password hash.');
+    }
+  }
   const dune = await prisma.book.findUniqueOrThrow({ where: { isbn: '9780441013593' } });
   const clean = await prisma.book.findUniqueOrThrow({ where: { isbn: '9780132350884' } });
   for (const review of [
