@@ -25,7 +25,7 @@ export function BookCard({ book }: { book: Book }) {
         <span className="eyebrow">{book.genre?.name || 'Published work'}</span>
         <h3><Link href={`/books/${encodeURIComponent(book.id)}`}>{book.title}</Link></h3>
         <p>{book.author}</p>
-        <div className="book-card-foot"><span>{book.languages?.join(', ') || 'Language not listed'}</span><span>Free digital edition</span></div>
+        <div className="book-card-foot"><span>{book.languages?.join(', ') || 'Language not listed'}</span><span>{book.digitalAccess ? 'Free digital edition' : (book.copies ?? 0) + ' copies'}</span></div>
       </div>
     </article>
   );
