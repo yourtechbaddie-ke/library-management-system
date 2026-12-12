@@ -16,6 +16,14 @@ function localDateTimeValue(date: Date) {
   return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }
 
+function friendlyPageError(cause: unknown, fallback: string) {
+  const message = cause instanceof Error ? cause.message : '';
+  if (message.toLowerCase().includes('missing or insufficient permissions')) {
+    return fallback;
+  }
+  return message || fallback;
+}
+
 export default function SpacesPage() {
   const { user, loading } = useAuth();
   const [spaces, setSpaces] = useState<Space[]>([]);
@@ -51,7 +59,7 @@ export default function SpacesPage() {
       }
       setError('');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load library spaces.');
+      setError(friendlyPageError(cause, 'Study-space information is temporarily unavailable. Please try again.'));
     } finally {
       setFetching(false);
     }
@@ -91,7 +99,7 @@ export default function SpacesPage() {
       setNotice('Your study space reservation has been confirmed.');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not reserve this space.');
+      setError(friendlyPageError(cause, 'We could not complete that reservation. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -106,7 +114,7 @@ export default function SpacesPage() {
       setNotice('Your reservation was cancelled and the time slot has been released.');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not cancel this reservation.');
+      setError(friendlyPageError(cause, 'We could not cancel this reservation. Please try again.'));
     } finally {
       setBusy(false);
     }
