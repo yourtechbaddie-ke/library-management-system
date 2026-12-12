@@ -20,7 +20,6 @@ export default async function HomePage() {
   let genres: Genre[] = [];
   let initialMeta: BookListMeta | undefined;
   let error = '';
-  let gutenbergError = '';
 
   try {
     const [bookResult, genreResult] = await Promise.all([
@@ -30,8 +29,8 @@ export default async function HomePage() {
     let gutenbergBooks: Book[] = [];
     try {
       gutenbergBooks = await getScreenedGutenbergCollection();
-    } catch (cause) {
-      gutenbergError = cause instanceof Error ? cause.message : 'The featured Project Gutenberg shelf is temporarily unavailable.';
+    } catch {
+      // The featured shelf is optional; keep the wider catalogue available without showing provider errors.
     }
 
     const seen = new Set<string>();
@@ -56,7 +55,6 @@ export default async function HomePage() {
       genres={genres}
       initialMeta={initialMeta}
       error={error || undefined}
-      gutenbergError={gutenbergError || undefined}
     />
   );
 }
