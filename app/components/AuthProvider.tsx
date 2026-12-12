@@ -62,7 +62,7 @@ function mapFirebaseAuthError(cause: unknown, fallback: string): Error {
     }
     if (msg.includes('auth/operation-not-allowed')) {
       return new Error(
-        'Email/password sign-in is not enabled on this project. Please use Continue with Google.',
+        'This sign-in option is unavailable. Please use Continue with Google.',
       );
     }
     return cause;
