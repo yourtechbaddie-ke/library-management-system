@@ -10,6 +10,14 @@ import {
 import type { BorrowRequestRecord, SpaceBooking } from '../lib/types';
 import { useAuth } from '../components/AuthProvider';
 
+function friendlyPageError(cause: unknown, fallback: string) {
+  const message = cause instanceof Error ? cause.message : '';
+  if (message.toLowerCase().includes('missing or insufficient permissions')) {
+    return fallback;
+  }
+  return message || fallback;
+}
+
 export default function MyLibraryPage() {
   const { user, loading } = useAuth();
   const [borrows, setBorrows] = useState<BorrowRequestRecord[]>([]);
@@ -30,7 +38,7 @@ export default function MyLibraryPage() {
       setBorrows(borrowData);
       setBookings(bookingData);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load your library activity.');
+      setError(friendlyPageError(cause, 'Your library activity is temporarily unavailable. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -49,7 +57,7 @@ export default function MyLibraryPage() {
       setNotice('Reservation cancelled.');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not cancel reservation.');
+      setError(friendlyPageError(cause, 'We could not cancel that reservation. Please try again.'));
     } finally {
       setBusy(false);
     }
