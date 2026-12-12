@@ -160,7 +160,7 @@ function mapAuthErrorMessage(rawMessage: string): string {
     return 'Password should be at least 6 characters (use 8+ characters for strong security).';
   }
   if (upper.includes('OPERATION_NOT_ALLOWED')) {
-    return 'Email/password sign-in is disabled in Firebase Authentication. Use Continue with Google.';
+    return 'This sign-in option is unavailable. Please use Continue with Google.';
   }
   if (upper.includes('TOKEN_EXPIRED') || upper.includes('INVALID_ID_TOKEN')) {
     return 'Your session has expired. Please sign in again.';
